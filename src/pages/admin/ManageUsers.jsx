@@ -4,6 +4,7 @@ import { supabase } from '../../lib/supabaseClient'
 import { useToast } from '../../context/ToastContext'
 import { useAuth } from '../../context/AuthContext'
 import { Search, UserCheck, UserX, Shield, Users, Plus, UserPlus, User, Trash2 } from 'lucide-react'
+import LoadingScreen from '../../components/common/LoadingScreen'
 
 const ManageUsers = () => {
   const { showToast } = useToast()
@@ -117,125 +118,153 @@ const ManageUsers = () => {
   })
 
   return (
-    <div style={{ padding: '2rem' }}>
-      <h1 style={{ marginBottom: '2rem', fontSize: '1.875rem', fontWeight: 'bold', color: '#0f172a' }}>
-        Manage Users
-      </h1>
-
-      {/* Filters & Search */}
-      <div style={{ display: 'flex', gap: '1rem', marginBottom: '2rem', flexWrap: 'wrap' }}>
-        <div style={{ position: 'relative', flex: 1, minWidth: '300px' }}>
-          <Search style={{ position: 'absolute', left: '1rem', top: '50%', transform: 'translateY(-50%)', color: '#94a3b8' }} size={20} />
-          <input
-            type="text"
-            placeholder="Search users by name or email..."
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-            style={{ 
-              width: '100%', 
-              padding: '0.75rem 1rem 0.75rem 3rem', 
-              border: '1px solid #e2e8f0', 
-              borderRadius: '0.5rem',
-              fontSize: '1rem'
-            }}
-          />
+    <div className="dashboard-container">
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '2.5rem' }}>
+        <div>
+          <h1 style={{ fontSize: '2.25rem', fontWeight: 800, color: 'var(--dark-color)', margin: 0 }}>User Management</h1>
+          <p style={{ color: '#64748b', marginTop: '0.25rem' }}>Manage portal access, roles, and member accounts.</p>
         </div>
-        
-        <div style={{ display: 'flex', gap: '0.5rem' }}>
+        <div style={{ display: 'flex', gap: '0.75rem' }}>
           <button 
             className={`btn ${filter === 'ALL' ? 'btn-primary' : 'btn-secondary'}`}
             onClick={() => setFilter('ALL')}
+            style={{ fontWeight: 600 }}
           >
-            All
+            All Members
           </button>
           <button 
             className={`btn ${filter === 'SURVEYOR' ? 'btn-primary' : 'btn-secondary'}`}
             onClick={() => setFilter('SURVEYOR')}
+            style={{ fontWeight: 600 }}
           >
             Surveyors
           </button>
           <button 
             className={`btn ${filter === 'CUSTOMER' ? 'btn-primary' : 'btn-secondary'}`}
             onClick={() => setFilter('CUSTOMER')}
+            style={{ fontWeight: 600 }}
           >
             Customers
           </button>
         </div>
       </div>
 
+      {/* Search Bar */}
+      <div className="content-card" style={{ padding: '1.25rem', marginBottom: '2rem' }}>
+        <div style={{ position: 'relative' }}>
+          <Search style={{ position: 'absolute', left: '1.25rem', top: '50%', transform: 'translateY(-50%)', color: '#94a3b8' }} size={20} />
+          <input
+            type="text"
+            placeholder="Search by name or email address..."
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+            style={{ 
+              width: '100%', 
+              padding: '1rem 1rem 1rem 3.5rem', 
+              border: '1px solid #e2e8f0', 
+              borderRadius: '1rem',
+              fontSize: '1rem',
+              backgroundColor: '#f8fafc',
+              fontWeight: 500,
+              transition: 'all 0.2s'
+            }}
+            className="search-input"
+          />
+        </div>
+      </div>
+
       {/* Users Table */}
-      <div style={{ backgroundColor: 'white', borderRadius: '0.5rem', boxShadow: '0 1px 3px rgba(0,0,0,0.1)', overflow: 'hidden' }}>
+      <div className="content-card" style={{ padding: 0, overflow: 'hidden' }}>
         <table style={{ width: '100%', borderCollapse: 'collapse' }}>
-          <thead style={{ backgroundColor: '#f8fafc', borderBottom: '1px solid #e2e8f0' }}>
-            <tr>
-              <th style={{ padding: '1rem', textAlign: 'left', fontSize: '0.875rem', color: '#64748b' }}>Name</th>
-              <th style={{ padding: '1rem', textAlign: 'left', fontSize: '0.875rem', color: '#64748b' }}>Email</th>
-              <th style={{ padding: '1rem', textAlign: 'left', fontSize: '0.875rem', color: '#64748b' }}>Role</th>
-              <th style={{ padding: '1rem', textAlign: 'right', fontSize: '0.875rem', color: '#64748b' }}>Actions</th>
+          <thead>
+            <tr style={{ borderBottom: '1px solid #f1f5f9' }}>
+              <th style={{ padding: '1.25rem 1.5rem', textAlign: 'left', fontSize: '0.75rem', fontWeight: 800, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.05em' }}>User Details</th>
+              <th style={{ padding: '1.25rem 1.5rem', textAlign: 'left', fontSize: '0.75rem', fontWeight: 800, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Email</th>
+              <th style={{ padding: '1.25rem 1.5rem', textAlign: 'left', fontSize: '0.75rem', fontWeight: 800, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Role Status</th>
+              <th style={{ padding: '1.25rem 1.5rem', textAlign: 'right', fontSize: '0.75rem', fontWeight: 800, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Actions</th>
             </tr>
           </thead>
           <tbody>
             {loading ? (
-              <tr><td colSpan="4" style={{ padding: '2rem', textAlign: 'center' }}>Loading users...</td></tr>
+              <tr><td colSpan="4">
+                <LoadingScreen message="Accessing secure user records..." />
+              </td></tr>
             ) : filteredUsers.length === 0 ? (
-              <tr><td colSpan="4" style={{ padding: '2rem', textAlign: 'center' }}>No users found.</td></tr>
+              <tr><td colSpan="4" style={{ padding: '4rem', textAlign: 'center', color: '#64748b' }}>
+                <Search size={32} style={{ opacity: 0.2, marginBottom: '1rem' }} />
+                <p>No members match your search criteria.</p>
+              </td></tr>
             ) : (
               filteredUsers.map(user => (
-                <tr key={user.id} style={{ borderBottom: '1px solid #f1f5f9' }}>
-                  <td style={{ padding: '1rem' }}>
+                <tr key={user.id} className="table-row-hover" style={{ borderBottom: '1px solid #f1f5f9', transition: 'background-color 0.2s' }}>
+                  <td style={{ padding: '1.25rem 1.5rem' }}>
                     {editingUserId === user.id ? (
                       <input 
                         name="full_name"
                         value={editFormData.full_name}
                         onChange={handleEditChange}
-                        style={{ padding: '0.25rem', borderRadius: '4px', border: '1px solid #cbd5e1', width: '100%' }}
+                        className="form-input"
+                        style={{ margin: 0 }}
                       />
                     ) : (
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-                        <div style={{ width: '32px', height: '32px', borderRadius: '50%', backgroundColor: '#e2e8f0', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#64748b', fontWeight: 'bold' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
+                        <div style={{ 
+                          width: '40px', 
+                          height: '40px', 
+                          borderRadius: '12px', 
+                          background: 'linear-gradient(135deg, var(--primary-color) 0%, var(--accent-color) 100%)', 
+                          display: 'flex', 
+                          alignItems: 'center', 
+                          justifyContent: 'center', 
+                          color: 'white', 
+                          fontWeight: 800,
+                          fontSize: '1.125rem'
+                        }}>
                           {user.full_name?.charAt(0).toUpperCase()}
                         </div>
-                        <span style={{ fontWeight: 500 }}>{user.full_name}</span>
+                        <div>
+                          <div style={{ fontWeight: 800, color: '#1e293b' }}>{user.full_name}</div>
+                          <div style={{ fontSize: '0.75rem', color: '#94a3b8', fontWeight: 600 }}>Member since {new Date(user.created_at).toLocaleDateString()}</div>
+                        </div>
                       </div>
                     )}
                   </td>
-                  <td style={{ padding: '1rem', color: '#64748b' }}>
+                  <td style={{ padding: '1.25rem 1.5rem', color: '#64748b', fontWeight: 500 }}>
                     {editingUserId === user.id ? (
                       <input 
                         name="email"
                         value={editFormData.email}
                         onChange={handleEditChange}
-                        style={{ padding: '0.25rem', borderRadius: '4px', border: '1px solid #cbd5e1', width: '100%' }}
+                        className="form-input"
+                        style={{ margin: 0 }}
                       />
                     ) : user.email}
                   </td>
-                  <td style={{ padding: '1rem' }}>
-                    <span style={{ 
-                      padding: '0.25rem 0.75rem', 
-                      borderRadius: '9999px', 
-                      fontSize: '0.75rem', 
-                      fontWeight: 600,
-                      backgroundColor: user.role === 'ADMIN' ? '#fee2e2' : user.role === 'SURVEYOR' ? '#ede9fe' : '#dbeafe',
-                      color: user.role === 'ADMIN' ? '#dc2626' : user.role === 'SURVEYOR' ? '#7c3aed' : '#2563eb'
+                  <td style={{ padding: '1.25rem 1.5rem' }}>
+                    <span className={`status-badge role-${user.role.toLowerCase()}`} style={{ 
+                      backgroundColor: user.role === 'ADMIN' ? '#fee2e2' : user.role === 'SURVEYOR' ? '#e0e7ff' : '#ecfdf5',
+                      color: user.role === 'ADMIN' ? '#ef4444' : user.role === 'SURVEYOR' ? '#4f46e5' : '#059669',
+                      fontWeight: 700
                     }}>
                       {user.role}
                     </span>
                   </td>
-                  <td style={{ padding: '1rem', textAlign: 'right' }}>
+                  <td style={{ padding: '1.25rem 1.5rem', textAlign: 'right' }}>
                     <div style={{ display: 'flex', gap: '0.5rem', justifyContent: 'flex-end' }}>
                       {editingUserId === user.id ? (
                         <>
-                          <button onClick={saveUserEdit} style={{ padding: '0.5rem', borderRadius: '0.375rem', border: 'none', backgroundColor: '#10b981', color: 'white', cursor: 'pointer' }}>Save</button>
-                          <button onClick={cancelEditing} style={{ padding: '0.5rem', borderRadius: '0.375rem', border: 'none', backgroundColor: '#64748b', color: 'white', cursor: 'pointer' }}>Cancel</button>
+                          <button onClick={saveUserEdit} className="btn btn-primary" style={{ padding: '0.5rem 1rem', fontSize: '0.75rem' }}>Save</button>
+                          <button onClick={cancelEditing} className="btn btn-secondary" style={{ padding: '0.5rem 1rem', fontSize: '0.75rem' }}>Cancel</button>
                         </>
                       ) : (
                         <>
                           {user.role !== 'ADMIN' && (
-                            <>
+                            <div style={{ display: 'flex', gap: '0.5rem' }}>
                               {user.role === 'CUSTOMER' ? (
                                 <button 
                                   onClick={() => handleRoleUpdate(user.id, 'SURVEYOR')}
-                                  style={{ padding: '0.5rem 0.75rem', borderRadius: '0.375rem', border: '1px solid #dbeafe', backgroundColor: 'white', color: '#2563eb', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '0.25rem', fontSize: '0.75rem' }}
+                                  className="btn btn-secondary"
+                                  style={{ color: '#4f46e5', borderColor: '#e0e7ff', gap: '0.4rem', padding: '0.5rem 0.75rem', fontSize: '0.75rem', fontWeight: 700 }}
                                   title="Approve as Surveyor"
                                 >
                                   <Shield size={14} /> Promote
@@ -243,17 +272,18 @@ const ManageUsers = () => {
                               ) : (
                                 <button 
                                   onClick={() => handleRoleUpdate(user.id, 'CUSTOMER')}
-                                  style={{ padding: '0.5rem 0.75rem', borderRadius: '0.375rem', border: '1px solid #f1f5f9', backgroundColor: 'white', color: '#64748b', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '0.25rem', fontSize: '0.75rem' }}
+                                  className="btn btn-secondary"
+                                  style={{ color: '#64748b', gap: '0.4rem', padding: '0.5rem 0.75rem', fontSize: '0.75rem', fontWeight: 700 }}
                                   title="Demote to Customer"
                                 >
                                   <UserX size={14} /> Demote
                                 </button>
                               )}
-                            </>
+                            </div>
                           )}
-                          <button onClick={() => startEditing(user)} style={{ padding: '0.5rem', borderRadius: '0.375rem', border: '1px solid #e2e8f0', backgroundColor: 'white', color: '#64748b', cursor: 'pointer' }}>Edit</button>
+                          <button onClick={() => startEditing(user)} className="btn btn-secondary" style={{ padding: '0.5rem 0.75rem', fontSize: '0.75rem', fontWeight: 700 }}>Edit</button>
                           {user.id !== currentUser?.id && (
-                            <button onClick={() => handleDeleteUser(user.id)} style={{ padding: '0.5rem', borderRadius: '0.375rem', border: '1px solid #fee2e2', backgroundColor: 'white', color: '#dc2626', cursor: 'pointer' }}>
+                            <button onClick={() => handleDeleteUser(user.id)} className="btn btn-secondary" style={{ color: '#ef4444', padding: '0.5rem', borderRadius: '0.75rem' }}>
                               <Trash2 size={16} />
                             </button>
                           )}

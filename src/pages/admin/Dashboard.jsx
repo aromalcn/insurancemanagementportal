@@ -1,9 +1,13 @@
 
 import { useState, useEffect } from 'react'
 import { supabase } from '../../lib/supabaseClient'
-import { Users, FileText, AlertTriangle, CheckCircle, Shield } from 'lucide-react'
+import { Users, FileText, AlertTriangle, CheckCircle, Shield, ArrowRight, TrendingUp } from 'lucide-react'
+import { Link } from 'react-router-dom'
+import { useAuth } from '../../context/AuthContext'
+import LoadingScreen from '../../components/common/LoadingScreen'
 
 const AdminDashboard = () => {
+  const { user } = useAuth()
   const [stats, setStats] = useState({
     totalCustomers: 0,
     totalSurveyors: 0,
@@ -53,110 +57,132 @@ const AdminDashboard = () => {
     }
   }
 
-  const StatCard = ({ title, value, icon: Icon, color, link }) => (
-    <div style={{ 
-      backgroundColor: 'white', 
-      padding: '1.5rem', 
-      borderRadius: '0.5rem', 
-      boxShadow: '0 1px 3px rgba(0,0,0,0.1)',
-      display: 'flex',
-      alignItems: 'center',
-      gap: '1rem',
-      cursor: link ? 'pointer' : 'default'
-    }}>
-      <div style={{ 
-        padding: '0.75rem', 
-        borderRadius: '50%', 
-        backgroundColor: `${color}20`,
-        color: color 
-      }}>
-        <Icon size={24} />
-      </div>
-      <div>
-        <p style={{ margin: 0, color: '#64748b', fontSize: '0.875rem' }}>{title}</p>
-        <h3 style={{ margin: 0, fontSize: '1.5rem', fontWeight: 'bold', color: '#0f172a' }}>{value}</h3>
-      </div>
-    </div>
-  )
-
   if (loading) {
-    return <div style={{ padding: '2rem', textAlign: 'center' }}>Loading dashboard...</div>
+    return <LoadingScreen message="Generating administrative insights..." />
   }
 
   return (
-    <div style={{ padding: '2rem' }}>
-      <h1 style={{ marginBottom: '2rem', fontSize: '1.875rem', fontWeight: 'bold', color: '#0f172a' }}>
-        Admin Dashboard
-      </h1>
-
-      <div style={{ 
-        display: 'grid', 
-        gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', 
-        gap: '1.5rem',
-        marginBottom: '3rem'
-      }}>
-        <StatCard title="Total Customers" value={stats.totalCustomers} icon={Users} color="#3b82f6" />
-        <StatCard title="Total Surveyors" value={stats.totalSurveyors} icon={Shield} color="#8b5cf6" />
-        <StatCard title="Active Policies" value={stats.activePolicies} icon={CheckCircle} color="#10b981" />
-        <StatCard title="Pending Claims" value={stats.pendingClaims} icon={AlertTriangle} color="#f59e0b" />
+    <div className="dashboard-container">
+      <div className="dashboard-hero">
+        <h1 style={{ fontSize: '2.5rem', fontWeight: 800, letterSpacing: '-0.025em', marginBottom: '0.75rem' }}>
+          Admin Control Center
+        </h1>
+        <p style={{ fontSize: '1.125rem', opacity: 0.9, maxWidth: '600px', lineHeight: 1.6 }}>
+          Monitor system performance, manage users, and oversee claims processing across the entire insurance network.
+        </p>
       </div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '2rem' }}>
-        {/* Recent Policies */}
-        <div style={{ backgroundColor: 'white', borderRadius: '0.5rem', boxShadow: '0 1px 3px rgba(0,0,0,0.1)', overflow: 'hidden' }}>
-          <div style={{ padding: '1.25rem 1.5rem', borderBottom: '1px solid #e2e8f0', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <h2 style={{ fontSize: '1.125rem', fontWeight: 'bold', margin: 0 }}>Recent Policies</h2>
-            <a href="/admin/policies" style={{ fontSize: '0.875rem', color: '#3b82f6', textDecoration: 'none', fontWeight: 600 }}>View All</a>
+      <div className="stats-grid" style={{ marginBottom: '3rem' }}>
+        <div className="stat-card">
+          <div className="stat-icon" style={{ background: 'linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%)', color: '#2563eb' }}>
+            <Users size={28} />
           </div>
-          <div style={{ padding: '1rem' }}>
-            {recentPolicies.map(p => (
-              <div key={p.id} style={{ display: 'flex', justifyContent: 'space-between', padding: '0.75rem 0', borderBottom: '1px solid #f1f5f9' }}>
-                <div>
-                  <div style={{ fontWeight: 500, fontSize: '0.875rem' }}>{p.profiles?.full_name || p.profiles?.[0]?.full_name || 'Unknown'}</div>
-                  <div style={{ fontSize: '0.75rem', color: '#64748b' }}>{p.policy_number}</div>
-                </div>
-                <div style={{ 
-                  fontSize: '0.75rem', 
-                  padding: '0.25rem 0.5rem', 
-                  borderRadius: '9999px',
-                  height: 'fit-content',
-                  backgroundColor: p.status === 'ACTIVE' ? '#dcfce7' : '#fef9c3',
-                  color: p.status === 'ACTIVE' ? '#16a34a' : '#ca8a04'
-                }}>{p.status}</div>
+          <div className="stat-info">
+            <h3>{stats.totalCustomers}</h3>
+            <p>Customers</p>
+          </div>
+        </div>
+
+        <div className="stat-card">
+          <div className="stat-icon" style={{ background: 'linear-gradient(135deg, #f5f3ff 0%, #ede9fe 100%)', color: '#7c3aed' }}>
+            <Shield size={28} />
+          </div>
+          <div className="stat-info">
+            <h3>{stats.totalSurveyors}</h3>
+            <p>Surveyors</p>
+          </div>
+        </div>
+
+        <div className="stat-card">
+          <div className="stat-icon" style={{ background: 'linear-gradient(135deg, #ecfdf5 0%, #d1fae5 100%)', color: '#059669' }}>
+            <FileText size={28} />
+          </div>
+          <div className="stat-info">
+            <h3>{stats.activePolicies}</h3>
+            <p>Active Policies</p>
+          </div>
+        </div>
+
+        <div className="stat-card">
+          <div className="stat-icon" style={{ background: 'linear-gradient(135deg, #fffbeb 0%, #fef3c7 100%)', color: '#d97706' }}>
+            <AlertTriangle size={28} />
+          </div>
+          <div className="stat-info">
+            <h3>{stats.pendingClaims}</h3>
+            <p>Pending Claims</p>
+          </div>
+        </div>
+      </div>
+
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(400px, 1fr))', gap: '2rem' }}>
+        {/* Recent Policies */}
+        <div className="content-card" style={{ padding: '2rem' }}>
+          <div className="card-title" style={{ justifyContent: 'space-between', marginBottom: '2rem', borderBottom: '1px solid #f1f5f9', paddingBottom: '1.25rem' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+              <div style={{ padding: '0.5rem', borderRadius: '0.75rem', backgroundColor: '#eff6ff', color: '#3b82f6' }}>
+                <TrendingUp size={22} />
               </div>
-            ))}
+              <span style={{ fontWeight: 800, fontSize: '1.25rem' }}>Latest Policies</span>
+            </div>
+            <Link to="/admin/policies" className="btn btn-secondary" style={{ fontSize: '0.75rem', fontWeight: 800, padding: '0.4rem 0.8rem' }}>
+              VIEW ALL
+            </Link>
+          </div>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+            {recentPolicies.length > 0 ? recentPolicies.map(p => (
+              <div key={p.id} className="activity-item" style={{ padding: '1rem', borderRadius: '1rem' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '1.25rem' }}>
+                  <div style={{ width: '48px', height: '48px', borderRadius: '14px', backgroundColor: '#f8fafc', border: '1px solid #e2e8f0', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#64748b' }}>
+                    <FileText size={22} />
+                  </div>
+                  <div>
+                    <div style={{ fontWeight: 800, color: '#1e293b', fontSize: '0.9375rem' }}>{p.profiles?.full_name || 'Individual Holder'}</div>
+                    <div style={{ fontSize: '0.75rem', color: '#94a3b8', fontWeight: 600, marginTop: '0.1rem' }}>{p.policy_number}</div>
+                  </div>
+                </div>
+                <div className={`status-badge ${p.status.toLowerCase()}`}>{p.status}</div>
+              </div>
+            )) : (
+              <p style={{ textAlign: 'center', color: '#94a3b8', padding: '2rem' }}>No policies to display.</p>
+            )}
           </div>
         </div>
 
         {/* Recent Claims */}
-        <div style={{ backgroundColor: 'white', borderRadius: '0.5rem', boxShadow: '0 1px 3px rgba(0,0,0,0.1)', overflow: 'hidden' }}>
-          <div style={{ padding: '1.25rem 1.5rem', borderBottom: '1px solid #e2e8f0', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <h2 style={{ fontSize: '1.125rem', fontWeight: 'bold', margin: 0 }}>Recent Claims</h2>
-            <a href="/admin/claims" style={{ fontSize: '0.875rem', color: '#3b82f6', textDecoration: 'none', fontWeight: 600 }}>View All</a>
-          </div>
-          <div style={{ padding: '1rem' }}>
-            {recentClaims.map(c => (
-              <div key={c.id} style={{ display: 'flex', justifyContent: 'space-between', padding: '0.75rem 0', borderBottom: '1px solid #f1f5f9' }}>
-                <div>
-                  <div style={{ fontWeight: 500, fontSize: '0.875rem' }}>{c.profiles?.full_name || c.profiles?.[0]?.full_name || 'Unknown'}</div>
-                  <div style={{ fontSize: '0.75rem', color: '#64748b' }}>{new Date(c.created_at).toLocaleDateString()}</div>
-                </div>
-                <div style={{ 
-                  fontSize: '0.75rem', 
-                  padding: '0.25rem 0.5rem', 
-                  borderRadius: '9999px',
-                  height: 'fit-content',
-                  backgroundColor: c.status === 'APPROVED' ? '#dcfce7' : '#fef9c3',
-                  color: c.status === 'APPROVED' ? '#16a34a' : '#ca8a04'
-                }}>{c.status}</div>
+        <div className="content-card" style={{ padding: '2rem' }}>
+          <div className="card-title" style={{ justifyContent: 'space-between', marginBottom: '2rem', borderBottom: '1px solid #f1f5f9', paddingBottom: '1.25rem' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+              <div style={{ padding: '0.5rem', borderRadius: '0.75rem', backgroundColor: '#fef2f2', color: '#ef4444' }}>
+                <AlertTriangle size={22} />
               </div>
-            ))}
+              <span style={{ fontWeight: 800, fontSize: '1.25rem' }}>Priority Claims</span>
+            </div>
+            <Link to="/admin/claims" className="btn btn-secondary" style={{ fontSize: '0.75rem', fontWeight: 800, padding: '0.4rem 0.8rem' }}>
+              VIEW ALL
+            </Link>
+          </div>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+            {recentClaims.length > 0 ? recentClaims.map(c => (
+              <div key={c.id} className="activity-item" style={{ padding: '1rem', borderRadius: '1rem' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '1.25rem' }}>
+                  <div style={{ width: '48px', height: '48px', borderRadius: '14px', backgroundColor: '#f8fafc', border: '1px solid #e2e8f0', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#ef4444' }}>
+                    <Shield size={22} />
+                  </div>
+                  <div>
+                    <div style={{ fontWeight: 800, color: '#1e293b', fontSize: '0.9375rem' }}>{c.profiles?.full_name || 'Individual Holder'}</div>
+                    <div style={{ fontSize: '0.75rem', color: '#94a3b8', fontWeight: 600, marginTop: '0.1rem' }}>{new Date(c.created_at).toLocaleDateString()}</div>
+                  </div>
+                </div>
+                <div className={`status-badge ${c.status.toLowerCase()}`}>{c.status}</div>
+              </div>
+            )) : (
+              <p style={{ textAlign: 'center', color: '#94a3b8', padding: '2rem' }}>No active claims.</p>
+            )}
           </div>
         </div>
       </div>
     </div>
   )
-
 }
 
 export default AdminDashboard

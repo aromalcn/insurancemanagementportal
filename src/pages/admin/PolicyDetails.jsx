@@ -4,6 +4,7 @@ import { useParams, useNavigate, Link } from 'react-router-dom'
 import { ChevronLeft, CheckCircle, XCircle, Shield, Calendar, Car, User, FileText } from 'lucide-react'
 import { supabase } from '../../lib/supabaseClient'
 import { useToast } from '../../context/ToastContext'
+import LoadingScreen from '../../components/common/LoadingScreen'
 
 const PolicyDetails = () => {
   const { id } = useParams()
@@ -66,7 +67,7 @@ const PolicyDetails = () => {
     }
   }
 
-  if (loading) return <div>Loading policy details...</div>
+  if (loading) return <LoadingScreen message="Retrieving policy specifications..." />
   if (!policy) return <div>Policy not found</div>
 
   return (

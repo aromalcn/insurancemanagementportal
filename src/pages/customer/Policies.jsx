@@ -5,6 +5,7 @@ import { supabase } from '../../lib/supabaseClient'
 import { useAuth } from '../../context/AuthContext'
 import { useToast } from '../../context/ToastContext'
 import CustomSelect from '../../components/CustomSelect'
+import LoadingScreen from '../../components/common/LoadingScreen'
 
 const Policies = () => {
   const { user } = useAuth()
@@ -261,19 +262,22 @@ const Policies = () => {
     return status === 'ACTIVE' || status === 'PENDING' || status === 'UNDER_REVIEW'
   })
 
-  if (loading) return <div>Loading policies...</div>
+  if (loading) return <LoadingScreen message="Loading your insurance portfolio..." />
 
   return (
-    <div>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '2rem' }}>
-        <h1 style={{ fontSize: '2rem' }}>My Policies</h1>
-        <div style={{ display: 'flex', gap: '1rem' }}>
+    <div className="dashboard-container">
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '2.5rem' }}>
+        <div>
+          <h1 style={{ fontSize: '2.25rem', fontWeight: 800, color: 'var(--dark-color)', margin: 0 }}>My Policies</h1>
+          <p style={{ color: '#64748b', marginTop: '0.25rem' }}>View and manage your insurance coverage and active policies.</p>
+        </div>
+        <div style={{ display: 'flex', gap: '0.75rem' }}>
           <button
             onClick={() => setShowHistory(!showHistory)}
             className="btn btn-secondary"
-            style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}
+            style={{ fontWeight: 600 }}
           >
-            <Calendar size={20} />
+            <Calendar size={18} />
             {showHistory ? 'Hide History' : 'Show History'}
           </button>
           <button 
@@ -296,20 +300,20 @@ const Policies = () => {
               }
             }} 
             className="btn btn-primary"
-            style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}
+            style={{ fontWeight: 600 }}
           >
-            <Plus size={20} />
+            <Plus size={18} />
             {showForm ? 'Cancel' : 'Add Policy'}
           </button>
         </div>
       </div>
 
       {showForm && (
-        <div style={{ backgroundColor: 'white', padding: '2rem', borderRadius: '0.5rem', boxShadow: '0 4px 6px rgba(0,0,0,0.1)', marginBottom: '2rem' }}>
-          <h2 style={{ marginBottom: '1.5rem' }}>
+        <div className="content-card" style={{ marginBottom: '3rem', border: '1px solid var(--primary-color)', boxShadow: '0 20px 25px -5px rgba(99, 102, 241, 0.1)' }}>
+          <h2 style={{ fontSize: '1.5rem', fontWeight: 700, marginBottom: '2rem' }}>
             {editingPolicyId ? 'Edit Policy' : (originalPolicyId ? 'Renew Policy' : 'Register New Policy')}
           </h2>
-          <form onSubmit={handleSubmit} style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1.5rem' }}>
+          <form onSubmit={handleSubmit} style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(250px, 1fr))', gap: '1.5rem' }}>
             <div className="form-group">
               <label className="form-label">Policy Number</label>
               <input 
@@ -319,7 +323,6 @@ const Policies = () => {
                 onChange={handleChange} 
                 required 
                 className="form-input"
-                /* Removed disabled prop to allow manual correction of duplicates */
               />
             </div>
             <CustomSelect
@@ -341,6 +344,7 @@ const Policies = () => {
                 value={formData.vehicle_make} 
                 onChange={handleChange} 
                 className="form-input"
+                placeholder="e.g. Toyota"
                 required 
               />
             </div>
@@ -352,6 +356,7 @@ const Policies = () => {
                 value={formData.vehicle_model} 
                 onChange={handleChange} 
                 className="form-input"
+                placeholder="e.g. Camry"
                 required 
               />
             </div>
@@ -363,11 +368,12 @@ const Policies = () => {
                 value={formData.vehicle_registration_number} 
                 onChange={handleChange} 
                 className="form-input"
+                placeholder="ABC 1234"
                 required 
               />
             </div>
             <div className="form-group">
-              <label className="form-label">Coverage Amount</label>
+              <label className="form-label">Coverage Amount ($)</label>
               <input 
                 type="number" 
                 name="coverage_amount" 
@@ -402,7 +408,7 @@ const Policies = () => {
               />
             </div>
             <div className="form-group">
-              <label className="form-label">Premium Amount</label>
+              <label className="form-label">Premium Amount ($)</label>
               <input 
                 type="number" 
                 name="premium_amount" 
@@ -430,7 +436,7 @@ const Policies = () => {
                  <label htmlFor="policy-file-upload" className="custom-file-upload-label">
                    <div className="custom-file-upload-button">Choose files</div>
                    <span className="custom-file-upload-text">
-                     {files.length > 0 ? `${files.length} files selected` : 'No files chosen'}
+                     {files.length > 0 ? `${files.length} files selected` : 'Click to upload or drag files'}
                    </span>
                  </label>
                </div>
@@ -438,16 +444,16 @@ const Policies = () => {
                {files.length > 0 && (
                  <div style={{ marginTop: '1rem', display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
                    {files.map((f, index) => (
-                     <div key={index} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0.5rem', backgroundColor: '#f1f5f9', borderRadius: '0.375rem', fontSize: '0.875rem' }}>
-                       <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', color: '#1e293b' }}>
-                         <FileText size={14} /> {f.name}
+                     <div key={index} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0.75rem 1rem', backgroundColor: '#f8fafc', borderRadius: '0.75rem', border: '1px solid #e2e8f0' }}>
+                       <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', color: '#334155', fontWeight: 500, fontSize: '0.875rem' }}>
+                         <FileText size={16} className="text-primary" /> {f.name}
                        </div>
                        <button 
                          type="button" 
                          onClick={() => removeFile(index)}
-                         style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#ef4444' }}
+                         style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#ef4444', padding: '0.25rem' }}
                        >
-                         <X size={14} />
+                         <X size={16} />
                        </button>
                      </div>
                    ))}
@@ -455,33 +461,48 @@ const Policies = () => {
                )}
             </div>
 
-            <div style={{ gridColumn: '1 / -1' }}>
+            <div style={{ gridColumn: '1 / -1', marginTop: '1rem' }}>
               <button type="submit" className="auth-button" style={{ marginTop: 0 }} disabled={uploading}>
-                {uploading ? 'Processing...' : (editingPolicyId ? 'Update Policy' : (originalPolicyId ? 'Renew Policy' : 'Submit Policy'))}
+                {uploading ? 'Processing...' : (editingPolicyId ? 'Update Policy Details' : (originalPolicyId ? 'Complete Renewal' : 'Submit Application'))}
               </button>
             </div>
           </form>
         </div>
       )}
 
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))', gap: '1.5rem' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(350px, 1fr))', gap: '2rem' }}>
         {filteredPolicies.length === 0 ? (
-          <p>{showHistory ? 'No policies found.' : 'No active or pending policies found. Click "Show History" to see expired policies.'}</p>
+          <div style={{ gridColumn: '1 / -1', textAlign: 'center', padding: '4rem', color: '#64748b' }}>
+            <Shield size={64} style={{ opacity: 0.1, marginBottom: '1rem' }} />
+            <p style={{ fontSize: '1.125rem' }}>{showHistory ? 'No policies found.' : 'No active or pending policies found.'}</p>
+            {!showHistory && <p style={{ fontSize: '0.875rem' }}>Check "Show History" to see your previous records.</p>}
+          </div>
         ) : (
           filteredPolicies.map(policy => (
-            <div key={policy.id} style={{ backgroundColor: 'white', padding: '1.5rem', borderRadius: '0.5rem', boxShadow: '0 1px 3px rgba(0,0,0,0.1)', borderLeft: '4px solid', borderLeftColor: getDisplayStatus(policy) === 'ACTIVE' ? '#16a34a' : (getDisplayStatus(policy) === 'REJECTED' || getDisplayStatus(policy) === 'EXPIRED') ? '#dc2626' : '#ca8a04' }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '1rem' }}>
-                <span style={{ fontWeight: 'bold' }}>{policy.policy_number}</span>
-                <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
+            <div key={policy.id} className="content-card" style={{ padding: '1.5rem', position: 'relative' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '1.25rem' }}>
+                <div style={{ 
+                  padding: '0.5rem', 
+                  backgroundColor: '#f1f5f9', 
+                  borderRadius: '0.75rem',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '0.5rem'
+                }}>
+                  <Shield size={16} className="text-primary" />
+                  <span style={{ fontWeight: 700, fontSize: '0.875rem', color: '#1e293b' }}>{policy.policy_number}</span>
+                </div>
+                <div style={{ display: 'flex', gap: '0.25rem', alignItems: 'center' }}>
                   {getDisplayStatus(policy) === 'PENDING' && (
                     <button 
                       onClick={() => handleEdit(policy)}
+                      className="btn-secondary"
                       style={{ 
-                        background: 'none', 
                         border: 'none', 
                         cursor: 'pointer', 
                         color: '#64748b', 
-                        padding: '0.25rem',
+                        padding: '0.5rem',
+                        borderRadius: '0.5rem',
                         display: 'flex', 
                         alignItems: 'center'
                       }}
@@ -492,12 +513,13 @@ const Policies = () => {
                   )}
                   <button 
                     onClick={() => handleDelete(policy.id)}
+                    className="btn-secondary"
                     style={{ 
-                      background: 'none', 
                       border: 'none', 
                       cursor: 'pointer', 
                       color: '#ef4444', 
-                      padding: '0.25rem',
+                      padding: '0.5rem',
+                      borderRadius: '0.5rem',
                       display: 'flex', 
                       alignItems: 'center'
                     }}
@@ -505,35 +527,43 @@ const Policies = () => {
                   >
                     <Trash2 size={16} />
                   </button>
-                  <span style={{ 
-                    padding: '0.25rem 0.5rem', 
-                    borderRadius: '9999px', 
-                    fontSize: '0.75rem', 
-                    fontWeight: 'bold',
-                    backgroundColor: getDisplayStatus(policy) === 'ACTIVE' ? '#dcfce7' : (getDisplayStatus(policy) === 'REJECTED' || getDisplayStatus(policy) === 'EXPIRED') ? '#fee2e2' : '#fef9c3', 
-                    color: getDisplayStatus(policy) === 'ACTIVE' ? '#16a34a' : (getDisplayStatus(policy) === 'REJECTED' || getDisplayStatus(policy) === 'EXPIRED') ? '#dc2626' : '#ca8a04' 
-                  }}>
+                  <span className={`status-badge ${getDisplayStatus(policy).toLowerCase()}`} style={{ marginLeft: '0.5rem' }}>
                     {getDisplayStatus(policy)}
                   </span>
                 </div>
               </div>
-              <h3 style={{ margin: '0 0 0.5rem 0' }}>{policy.vehicle_make} {policy.vehicle_model}</h3>
-              <p style={{ color: '#64748b', marginBottom: '0.25rem' }}>{policy.vehicle_registration_number}</p>
-              <p style={{ fontSize: '0.875rem', color: '#64748b' }}>
-                Valid: {new Date(policy.start_date).toLocaleDateString()} - {new Date(policy.end_date).toLocaleDateString()}
-              </p>
-              <div style={{ marginTop: '1rem', paddingTop: '1rem', borderTop: '1px solid #f1f5f9', display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end' }}>
-                <div>
-                  <span style={{ display: 'block', fontSize: '0.875rem', color: '#64748b' }}>Coverage</span>
-                  <span style={{ fontWeight: '500' }}>${policy.coverage_amount}</span>
+
+              <h3 style={{ fontSize: '1.25rem', fontWeight: 800, color: '#0f172a', margin: '0 0 0.25rem 0' }}>{policy.vehicle_make} {policy.vehicle_model}</h3>
+              <p style={{ color: '#64748b', fontWeight: 600, fontSize: '0.875rem', marginBottom: '1.5rem' }}>{policy.vehicle_registration_number}</p>
+              
+              <div style={{ display: 'flex', gap: '1rem', marginBottom: '1.5rem' }}>
+                <div style={{ flex: 1, padding: '0.75rem', backgroundColor: '#f8fafc', borderRadius: '0.75rem' }}>
+                  <span style={{ display: 'block', fontSize: '0.625rem', fontWeight: 700, color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Coverage</span>
+                  <span style={{ fontSize: '1.125rem', fontWeight: 800, color: 'var(--primary-color)' }}>${policy.coverage_amount}</span>
                 </div>
-                {getDisplayStatus(policy) === 'EXPIRED' && (
+                <div style={{ flex: 1, padding: '0.75rem', backgroundColor: '#ecfdf5', borderRadius: '0.75rem' }}>
+                  <span style={{ display: 'block', fontSize: '0.625rem', fontWeight: 700, color: '#059669', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Premium</span>
+                  <span style={{ fontSize: '1.125rem', fontWeight: 800, color: '#059669' }}>${policy.premium_amount}</span>
+                </div>
+              </div>
+
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.8125rem', color: '#64748b', fontWeight: 500, paddingBottom: '1.25rem', borderBottom: '1px solid #f1f5f9' }}>
+                <Calendar size={14} />
+                <span>{new Date(policy.start_date).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })} - {new Date(policy.end_date).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}</span>
+              </div>
+
+              <div style={{ marginTop: '1.25rem', display: 'flex', justifyContent: 'flex-end' }}>
+                {getDisplayStatus(policy) === 'EXPIRED' ? (
                   <button 
                     onClick={() => handleRenew(policy)}
                     className="btn btn-primary"
-                    style={{ padding: '0.5rem 1rem', fontSize: '0.875rem', display: 'flex', alignItems: 'center', gap: '0.4rem' }}
+                    style={{ width: '100%', fontWeight: 700 }}
                   >
-                    <RefreshCw size={14} /> Renew
+                    <RefreshCw size={16} /> Renew Policy
+                  </button>
+                ) : (
+                  <button className="btn btn-secondary" style={{ width: '100%', fontWeight: 700, border: '1px solid #e2e8f0' }} onClick={() => showToast('Policy details appearing soon...', 'info')}>
+                    <FileText size={16} className="text-primary" /> View Details
                   </button>
                 )}
               </div>

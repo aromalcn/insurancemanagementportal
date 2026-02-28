@@ -5,6 +5,9 @@ import { supabase } from '../../lib/supabaseClient'
 import { useAuth } from '../../context/AuthContext'
 import { useToast } from '../../context/ToastContext'
 import CustomSelect from '../../components/CustomSelect'
+import LoadingScreen from '../../components/common/LoadingScreen'
+import LocationPicker from '../../components/common/LocationPicker'
+import LocationView from '../../components/common/LocationView'
 
 const Claims = () => {
   const { user } = useAuth()
@@ -18,7 +21,9 @@ const Claims = () => {
   const [formData, setFormData] = useState({
     policy_id: '',
     incident_date: '',
-    incident_description: ''
+    incident_description: '',
+    latitude: null,
+    longitude: null
   })
   const [files, setFiles] = useState([])
   const [uploading, setUploading] = useState(false)
@@ -94,7 +99,9 @@ const Claims = () => {
     setFormData({
       policy_id: claim.policy_id,
       incident_date: claim.incident_date,
-      incident_description: claim.incident_description
+      incident_description: claim.incident_description,
+      latitude: claim.latitude,
+      longitude: claim.longitude
     })
     setShowForm(true)
     window.scrollTo({ top: 0, behavior: 'smooth' })
@@ -138,6 +145,8 @@ const Claims = () => {
             policy_id: formData.policy_id,
             incident_date: formData.incident_date,
             incident_description: formData.incident_description,
+            latitude: formData.latitude,
+            longitude: formData.longitude,
             updated_at: new Date().toISOString()
           })
           .eq('id', editingClaimId)
@@ -153,6 +162,8 @@ const Claims = () => {
             policy_id: formData.policy_id,
             incident_date: formData.incident_date,
             incident_description: formData.incident_description,
+            latitude: formData.latitude,
+            longitude: formData.longitude,
             status: 'PENDING'
           }])
           .select()
@@ -207,7 +218,9 @@ const Claims = () => {
     setFormData({
       policy_id: '',
       incident_date: '',
-      incident_description: ''
+      incident_description: '',
+      latitude: null,
+      longitude: null
     })
     setFiles([])
   }
@@ -217,19 +230,22 @@ const Claims = () => {
       return data.publicUrl
   }
 
-  if (loading) return <div>Loading claims...</div>
+  if (loading) return <LoadingScreen message="Accessing your claims history..." />
 
   return (
-    <div>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '2rem' }}>
-        <h1 style={{ fontSize: '2rem' }}>My Claims</h1>
+    <div className="dashboard-container">
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '2.5rem' }}>
+        <div>
+          <h1 style={{ fontSize: '2.25rem', fontWeight: 800, color: 'var(--dark-color)', margin: 0 }}>My Claims</h1>
+          <p style={{ color: '#64748b', marginTop: '0.25rem' }}>File new claims and track the progress of your active requests.</p>
+        </div>
         <button 
           onClick={() => {
             if (showForm) resetForm()
             else setShowForm(true)
           }} 
           className="btn btn-primary"
-          style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}
+          style={{ fontWeight: 600 }}
         >
           {showForm ? <X size={20} /> : <Plus size={20} />}
           {showForm ? 'Cancel' : 'File New Claim'}
@@ -237,12 +253,12 @@ const Claims = () => {
       </div>
 
       {showForm && (
-        <div style={{ backgroundColor: 'white', padding: '2rem', borderRadius: '0.5rem', boxShadow: '0 4px 6px rgba(0,0,0,0.1)', marginBottom: '2rem' }}>
-          <h2 style={{ marginBottom: '1.5rem' }}>{editingClaimId ? 'Edit Claim' : 'File a Claim'}</h2>
-          <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem', maxWidth: '600px' }}>
+        <div className="content-card" style={{ marginBottom: '3rem', border: '1px solid var(--primary-color)', boxShadow: '0 20px 25px -5px rgba(99, 102, 241, 0.1)' }}>
+          <h2 style={{ fontSize: '1.5rem', fontWeight: 700, marginBottom: '2rem' }}>{editingClaimId ? 'Edit Claim Request' : 'File an Insurance Claim'}</h2>
+          <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem', maxWidth: '800px' }}>
             <div className="form-group">
               <CustomSelect
-                label="Select Policy"
+                label="Select Insured Vehicle"
                 name="policy_id"
                 value={formData.policy_id}
                 options={policies
@@ -255,17 +271,21 @@ const Claims = () => {
                 placeholder="-- Select Policy --"
               />
             </div>
-            <div className="form-group">
-              <label className="form-label">Incident Date</label>
-              <input 
-                type="date" 
-                name="incident_date" 
-                value={formData.incident_date} 
-                onChange={handleChange} 
-                className="form-input"
-                required 
-              />
+            
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '1.5rem' }}>
+              <div className="form-group">
+                <label className="form-label">Incident Date</label>
+                <input 
+                  type="date" 
+                  name="incident_date" 
+                  value={formData.incident_date} 
+                  onChange={handleChange} 
+                  className="form-input"
+                  required 
+                />
+              </div>
             </div>
+
             <div className="form-group">
               <label className="form-label">Incident Description</label>
               <textarea 
@@ -273,14 +293,24 @@ const Claims = () => {
                 value={formData.incident_description} 
                 onChange={handleChange} 
                 required 
-                rows="4" 
+                rows="5" 
                 className="form-textarea"
               ></textarea>
             </div>
 
             <div className="form-group">
+              <label className="form-label" style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                <AlertCircle size={16} /> Pin Incident Location
+              </label>
+              <LocationPicker 
+                onLocationSelect={(lat, lng) => setFormData(prev => ({ ...prev, latitude: lat, longitude: lng }))}
+                initialPosition={editingClaimId ? { lat: formData.latitude, lng: formData.longitude } : null}
+              />
+            </div>
+
+            <div className="form-group">
                <label className="form-label" style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                 <Upload size={16} /> {editingClaimId ? 'Add More Evidence' : 'Upload Evidence'} (Photos/PDFs)
+                 <Upload size={16} /> {editingClaimId ? 'Add More Evidence' : 'Upload Evidence'} (Photos, Police Report, etc.)
                </label>
                <div className="custom-file-upload-wrapper">
                  <input 
@@ -294,7 +324,7 @@ const Claims = () => {
                  <label htmlFor="file-upload" className="custom-file-upload-label">
                    <div className="custom-file-upload-button">Choose files</div>
                    <span className="custom-file-upload-text">
-                     {files.length > 0 ? `${files.length} files selected` : 'No files chosen'}
+                     {files.length > 0 ? `${files.length} files selected` : 'Click to upload evidence photos'}
                    </span>
                  </label>
                </div>
@@ -302,16 +332,16 @@ const Claims = () => {
                {files.length > 0 && (
                  <div style={{ marginTop: '1rem', display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
                    {files.map((f, index) => (
-                     <div key={index} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0.5rem', backgroundColor: '#f1f5f9', borderRadius: '0.375rem', fontSize: '0.875rem' }}>
-                       <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', color: '#1e293b' }}>
-                         <FileText size={14} /> {f.name}
+                     <div key={index} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0.75rem 1rem', backgroundColor: '#f8fafc', borderRadius: '0.75rem', border: '1px solid #e2e8f0' }}>
+                       <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', color: '#334155', fontWeight: 500, fontSize: '0.875rem' }}>
+                         <FileText size={16} className="text-primary" /> {f.name}
                        </div>
                        <button 
                          type="button" 
                          onClick={() => removeFile(index)}
                          style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#ef4444' }}
                        >
-                         <X size={14} />
+                         <X size={16} />
                        </button>
                      </div>
                    ))}
@@ -319,120 +349,131 @@ const Claims = () => {
                )}
             </div>
 
-            <button type="submit" className="auth-button" disabled={uploading}>
-              {uploading ? 'Processing...' : (editingClaimId ? 'Update Claim' : 'Submit Claim')}
+            <button type="submit" className="auth-button" style={{ maxWidth: '300px' }} disabled={uploading}>
+              {uploading ? 'Uploading Evidence...' : (editingClaimId ? 'Update Claim' : 'Submit Claim Request')}
             </button>
           </form>
         </div>
       )}
 
-      <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: '2rem' }}>
         {claims.length === 0 ? (
-          <p>No claims found.</p>
+          <div style={{ textAlign: 'center', padding: '4rem', backgroundColor: 'white', borderRadius: '1.5rem', border: '1px dashed #e2e8f0' }}>
+            <ShieldAlert size={48} style={{ opacity: 0.1, marginBottom: '1rem' }} />
+            <p style={{ color: '#64748b' }}>No claims found. You haven't filed any insurance claims yet.</p>
+          </div>
         ) : (
           claims.map(claim => (
-            <div key={claim.id} style={{ backgroundColor: 'white', padding: '1.5rem', borderRadius: '0.5rem', boxShadow: '0 1px 3px rgba(0,0,0,0.1)', borderLeft: '4px solid', borderLeftColor: claim.status === 'APPROVED' ? '#16a34a' : claim.status === 'REJECTED' ? '#dc2626' : '#ca8a04' }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '1rem' }}>
+            <div key={claim.id} className="content-card" style={{ borderLeft: '6px solid', borderLeftColor: claim.status === 'APPROVED' ? '#10b981' : claim.status === 'REJECTED' ? '#ef4444' : '#f59e0b', padding: '2rem' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '1.5rem', marginBottom: '1.5rem' }}>
                  <div>
-                    <h3 style={{ margin: 0 }}>Claim #{claim.id.slice(0, 8)}</h3>
-                    <p style={{ margin: 0, color: '#64748b', fontSize: '0.875rem' }}>
-                      Policy: {claim.policies?.policy_number} ({claim.policies?.vehicle_make} {claim.policies?.vehicle_model})
-                    </p>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', marginBottom: '0.5rem' }}>
+                      <h3 style={{ margin: 0, fontSize: '1.25rem', fontWeight: 800 }}>Claim #{claim.id.slice(0, 8).toUpperCase()}</h3>
+                      <span className={`status-badge ${claim.status.toLowerCase()}`}>
+                        {claim.status}
+                      </span>
+                    </div>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', color: '#64748b', fontWeight: 600 }}>
+                      <FileText size={16} className="text-primary" />
+                      {claim.policies?.policy_number} — {claim.policies?.vehicle_make} {claim.policies?.vehicle_model}
+                    </div>
                  </div>
-                 <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
+                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
                     {claim.status === 'PENDING' && (
                       <>
                         <button 
                           onClick={() => handleEdit(claim)}
-                          style={{ background: 'none', border: 'none', color: '#6366f1', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '0.25rem', fontSize: '0.875rem', fontWeight: '500' }}
+                          className="btn btn-secondary"
+                          style={{ fontSize: '0.8125rem', padding: '0.5rem 0.75rem' }}
                         >
                           <Edit2 size={14} /> Edit
                         </button>
                         <button 
                           onClick={() => handleDelete(claim.id)}
-                          style={{ background: 'none', border: 'none', color: '#ef4444', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '0.25rem', fontSize: '0.875rem', fontWeight: '500' }}
+                          className="btn btn-secondary"
+                          style={{ color: '#ef4444', fontSize: '0.8125rem', padding: '0.5rem 0.75rem' }}
                         >
                           <Trash2 size={14} /> Delete
                         </button>
                       </>
                     )}
-                    <span style={{ 
-                      padding: '0.25rem 0.75rem', 
-                      borderRadius: '9999px', 
-                      fontSize: '0.875rem', 
-                      fontWeight: 'bold',
-                      backgroundColor: claim.status === 'APPROVED' ? '#dcfce7' : claim.status === 'REJECTED' ? '#fee2e2' : '#fef9c3', 
-                      color: claim.status === 'APPROVED' ? '#16a34a' : claim.status === 'REJECTED' ? '#dc2626' : '#ca8a04' 
-                    }}>
-                      {claim.status}
-                    </span>
                  </div>
               </div>
               
-              <div style={{ marginTop: '1rem' }}>
-                <h4 style={{ fontSize: '1rem', marginBottom: '0.5rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                  <AlertCircle size={16} /> Incident Details
-                </h4>
-                <p style={{ color: '#475569', fontSize: '0.95rem', lineHeight: '1.6' }}>
+              <div style={{ backgroundColor: '#f8fafc', borderRadius: '1rem', padding: '1.5rem' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontWeight: 700, color: '#1e293b', marginBottom: '0.75rem' }}>
+                  <AlertCircle size={18} className="text-primary" /> Incident Details
+                </div>
+                <p style={{ color: '#475569', fontSize: '1rem', lineHeight: '1.6', margin: 0 }}>
                   {claim.incident_description}
                 </p>
-                <p style={{ fontSize: '0.875rem', color: '#64748b', marginTop: '0.5rem' }}>
-                  Date: {new Date(claim.incident_date).toLocaleDateString()}
-                </p>
-                
-                {claim.claim_documents && claim.claim_documents.length > 0 && (
-                   <div style={{ marginTop: '1rem', paddingTop: '1rem', borderTop: '1px solid #f1f5f9' }}>
-                     <h4 style={{ fontSize: '0.875rem', marginBottom: '1rem', color: '#64748b' }}>Attachments:</h4>
-                     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(120px, 1fr))', gap: '1rem' }}>
-                       {claim.claim_documents.map(doc => {
-                         const isImage = /\.(jpg|jpeg|png|webp|gif)$/i.test(doc.document_url)
-                         const url = getPublicUrl(doc.document_url)
-                         
-                         return (
-                           <div key={doc.id} style={{ position: 'relative' }}>
-                             {isImage ? (
-                               <a href={url} target="_blank" rel="noopener noreferrer" style={{ display: 'block', borderRadius: '0.5rem', overflow: 'hidden', border: '1px solid #e2e8f0', height: '100px', backgroundColor: '#f8fafc' }}>
-                                 <img 
-                                   src={url} 
-                                   alt="Evidence" 
-                                   style={{ width: '100%', height: '100%', objectFit: 'cover', transition: 'transform 0.2s' }}
-                                   onMouseOver={e => e.currentTarget.style.transform = 'scale(1.1)'}
-                                   onMouseOut={e => e.currentTarget.style.transform = 'scale(1.0)'}
-                                 />
-                               </a>
-                             ) : (
-                               <a 
-                                 href={url} 
-                                 target="_blank" 
-                                 rel="noopener noreferrer"
-                                 style={{ 
-                                   display: 'flex', 
-                                   flexDirection: 'column',
-                                   alignItems: 'center', 
-                                   justifyContent: 'center',
-                                   gap: '0.5rem', 
-                                   height: '100px',
-                                   padding: '0.5rem', 
-                                   border: '1px solid #e2e8f0', 
-                                   borderRadius: '0.5rem',
-                                   textDecoration: 'none',
-                                   color: '#2563eb',
-                                   fontSize: '0.75rem',
-                                   backgroundColor: '#f8fafc',
-                                   textAlign: 'center'
-                                 }}
-                               >
-                                 <FileText size={24} />
-                                 <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', width: '100%' }}>View PDF</span>
-                               </a>
-                             )}
-                           </div>
-                         )
-                       })}
-                     </div>
-                   </div>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.875rem', color: '#64748b', fontWeight: 600, marginTop: '1rem' }}>
+                  <Calendar size={14} />
+                  <span>Reported Incident Date: {new Date(claim.incident_date).toLocaleDateString(undefined, { month: 'long', day: 'numeric', year: 'numeric' })}</span>
+                </div>
+                {claim.latitude && claim.longitude && (
+                  <div style={{ marginTop: '1.5rem' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontWeight: 700, color: '#1e293b', marginBottom: '0.75rem', fontSize: '0.875rem' }}>
+                      <AlertCircle size={16} className="text-primary" /> Incident Geo-Location
+                    </div>
+                    <LocationView lat={claim.latitude} lng={claim.longitude} height="180px" />
+                  </div>
                 )}
               </div>
+              
+              {claim.claim_documents && claim.claim_documents.length > 0 && (
+                 <div style={{ marginTop: '1.5rem' }}>
+                   <h4 style={{ fontSize: '0.875rem', fontWeight: 800, marginBottom: '1rem', color: '#334155', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                     <Upload size={16} /> Attached Evidence
+                   </h4>
+                   <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(140px, 1fr))', gap: '1rem' }}>
+                     {claim.claim_documents.map(doc => {
+                       const isImage = /\.(jpg|jpeg|png|webp|gif)$/i.test(doc.document_url)
+                       const url = getPublicUrl(doc.document_url)
+                       
+                       return (
+                         <div key={doc.id}>
+                           {isImage ? (
+                             <a href={url} target="_blank" rel="noopener noreferrer" style={{ display: 'block', borderRadius: '0.75rem', overflow: 'hidden', border: '1px solid #e2e8f0', height: '120px', backgroundColor: '#f1f5f9', transition: 'all 0.2s' }} className="evidence-link">
+                               <img 
+                                 src={url} 
+                                 alt="Evidence" 
+                                 style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                               />
+                             </a>
+                           ) : (
+                             <a 
+                               href={url} 
+                               target="_blank" 
+                               rel="noopener noreferrer"
+                               style={{ 
+                                 display: 'flex', 
+                                 flexDirection: 'column',
+                                 alignItems: 'center', 
+                                 justifyContent: 'center',
+                                 gap: '0.5rem', 
+                                 height: '120px',
+                                 padding: '1rem', 
+                                 border: '1px solid #e2e8f0', 
+                                 borderRadius: '0.75rem',
+                                 textDecoration: 'none',
+                                 color: 'var(--primary-color)',
+                                 fontSize: '0.8125rem',
+                                 backgroundColor: '#f8fafc',
+                                 textAlign: 'center',
+                                 fontWeight: 600
+                               }}
+                             >
+                               <FileText size={32} />
+                               <span>View Document</span>
+                             </a>
+                           )}
+                         </div>
+                       )
+                     })}
+                   </div>
+                 </div>
+              )}
             </div>
           ))
         )}

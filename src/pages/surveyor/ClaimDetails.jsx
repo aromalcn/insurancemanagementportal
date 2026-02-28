@@ -4,6 +4,8 @@ import { ArrowLeft, ChevronLeft, CheckCircle, XCircle, AlertCircle, Calendar, Us
 import { supabase } from '../../lib/supabaseClient'
 import { useToast } from '../../context/ToastContext'
 import { useAuth } from '../../context/AuthContext'
+import LoadingScreen from '../../components/common/LoadingScreen'
+import LocationView from '../../components/common/LocationView'
 
 const ClaimDetails = () => {
   const { id } = useParams()
@@ -104,7 +106,7 @@ const ClaimDetails = () => {
     }
   }
 
-  if (loading) return <div>Loading claim details...</div>
+  if (loading) return <LoadingScreen message="Conducting damage assessment review..." />
   if (!claim) return <div>Claim not found</div>
 
   return (
@@ -160,6 +162,14 @@ const ClaimDetails = () => {
               <h4 style={{ fontSize: '0.875rem', color: '#64748b', margin: '0 0 0.5rem 0' }}>Incident Date</h4>
               <p>{new Date(claim.incident_date).toLocaleDateString()}</p>
             </div>
+            {claim.latitude && claim.longitude && (
+              <div style={{ marginTop: '2rem' }}>
+                <h4 style={{ fontSize: '0.875rem', color: '#64748b', margin: '0 0 1rem 0', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                  <AlertCircle size={16} className="text-primary" /> Incident Geo-Location
+                </h4>
+                <LocationView lat={claim.latitude} lng={claim.longitude} height="300px" />
+              </div>
+            )}
           </div>
 
           {/* Evidence Documents */}

@@ -1,8 +1,10 @@
 
 import { useEffect, useState } from 'react'
-import { FileText, ShieldAlert, CheckCircle } from 'lucide-react'
+import { FileText, ShieldAlert, CheckCircle, Clock, ArrowRight } from 'lucide-react'
 import { supabase } from '../../lib/supabaseClient'
 import { useAuth } from '../../context/AuthContext'
+import { Link } from 'react-router-dom'
+import LoadingScreen from '../../components/common/LoadingScreen'
 
 const Dashboard = () => {
   const { user } = useAuth()
@@ -52,74 +54,110 @@ const Dashboard = () => {
     fetchDashboardData()
   }, [user])
 
-  if (loading) return <div>Loading dashboard...</div>
+  if (loading) return <LoadingScreen message="Syncing your insurance profile..." />
 
   return (
-    <div>
-      <h1 style={{ fontSize: '2rem', marginBottom: '2rem' }}>Welcome back, {user?.user_metadata?.full_name || 'Customer'}</h1>
+    <div className="dashboard-container">
+      <div className="dashboard-hero">
+        <h1 style={{ fontSize: '2.5rem', fontWeight: 800, letterSpacing: '-0.025em', marginBottom: '0.75rem' }}>
+          Welcome back, {user?.user_metadata?.full_name?.split(' ')[0] || 'Customer'}
+        </h1>
+        <p style={{ fontSize: '1.125rem', opacity: 0.9, maxWidth: '600px', lineHeight: 1.6 }}>
+          Everything looks great with your insurance profile. You have <span style={{ fontWeight: 800 }}>{stats.activePolicies}</span> active {stats.activePolicies === 1 ? 'policy' : 'policies'} protecting your assets.
+        </p>
+      </div>
       
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(250px, 1fr))', gap: '1.5rem', marginBottom: '3rem' }}>
-        <div style={{ backgroundColor: 'white', padding: '1.5rem', borderRadius: '0.5rem', boxShadow: '0 1px 3px rgba(0,0,0,0.1)', display: 'flex', alignItems: 'center', gap: '1rem' }}>
-          <div style={{ padding: '1rem', backgroundColor: '#dbeafe', borderRadius: '50%', color: '#2563eb' }}>
-            <FileText size={24} />
+      <div className="stats-grid">
+        <div className="stat-card">
+          <div className="stat-icon" style={{ background: 'linear-gradient(135deg, #e0e7ff 0%, #c7d2fe 100%)', color: '#4338ca' }}>
+            <FileText size={28} />
           </div>
-          <div>
-            <h3 style={{ margin: 0, fontSize: '1.875rem' }}>{stats.activePolicies}</h3>
-            <p style={{ margin: 0, color: '#64748b' }}>Active Policies</p>
-          </div>
-        </div>
-
-        <div style={{ backgroundColor: 'white', padding: '1.5rem', borderRadius: '0.5rem', boxShadow: '0 1px 3px rgba(0,0,0,0.1)', display: 'flex', alignItems: 'center', gap: '1rem' }}>
-          <div style={{ padding: '1rem', backgroundColor: '#fee2e2', borderRadius: '50%', color: '#dc2626' }}>
-            <ShieldAlert size={24} />
-          </div>
-          <div>
-            <h3 style={{ margin: 0, fontSize: '1.875rem' }}>{stats.pendingClaims}</h3>
-            <p style={{ margin: 0, color: '#64748b' }}>Pending Claims</p>
+          <div className="stat-info">
+            <h3>{stats.activePolicies}</h3>
+            <p>Active Policies</p>
           </div>
         </div>
 
-        <div style={{ backgroundColor: 'white', padding: '1.5rem', borderRadius: '0.5rem', boxShadow: '0 1px 3px rgba(0,0,0,0.1)', display: 'flex', alignItems: 'center', gap: '1rem' }}>
-          <div style={{ padding: '1rem', backgroundColor: '#dcfce7', borderRadius: '50%', color: '#16a34a' }}>
-            <CheckCircle size={24} />
+        <div className="stat-card">
+          <div className="stat-icon" style={{ background: 'linear-gradient(135deg, #fef2f2 0%, #fee2e2 100%)', color: '#dc2626' }}>
+            <ShieldAlert size={28} />
           </div>
-          <div>
-            <h3 style={{ margin: 0, fontSize: '1.875rem' }}>{stats.totalClaims}</h3>
-            <p style={{ margin: 0, color: '#64748b' }}>Total Claims Filed</p>
+          <div className="stat-info">
+            <h3>{stats.pendingClaims}</h3>
+            <p>Open Claims</p>
+          </div>
+        </div>
+
+        <div className="stat-card">
+          <div className="stat-icon" style={{ background: 'linear-gradient(135deg, #ecfdf5 0%, #d1fae5 100%)', color: '#059669' }}>
+            <CheckCircle size={28} />
+          </div>
+          <div className="stat-info">
+            <h3>{stats.totalClaims}</h3>
+            <p>Total History</p>
           </div>
         </div>
       </div>
 
-      <div style={{ backgroundColor: 'white', padding: '1.5rem', borderRadius: '0.5rem', boxShadow: '0 1px 3px rgba(0,0,0,0.1)' }}>
-        <h2 style={{ fontSize: '1.25rem', marginBottom: '1rem' }}>Recent Activity (Top 5)</h2>
+      <div className="content-card" style={{ padding: '2rem' }}>
+        <div className="card-title" style={{ marginBottom: '2rem', fontSize: '1.25rem', borderBottom: '1px solid #f1f5f9', paddingBottom: '1rem' }}>
+          <Clock size={22} style={{ color: 'var(--primary-color)' }} />
+          Recent Activity Timeline
+        </div>
         {recentActivity.length > 0 ? (
           <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
             {recentActivity.map((item, idx) => (
-              <div key={idx} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', paddingBottom: '0.75rem', borderBottom: idx !== recentActivity.length - 1 ? '1px solid #f1f5f9' : 'none' }}>
-                <div>
-                  <div style={{ fontWeight: 600 }}>{item.type === 'POLICY' ? `Policy: ${item.policy_number}` : `Claim for Policy: ${item.policy_id.slice(0,8)}...`}</div>
-                  <div style={{ fontSize: '0.875rem', color: '#64748b' }}>{new Date(item.created_at).toLocaleDateString()}</div>
+              <div key={idx} className="activity-item" style={{ padding: '1rem', borderRadius: '1rem', transition: 'all 0.2s' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '1.25rem' }}>
+                  <div style={{ 
+                    width: '48px', 
+                    height: '48px', 
+                    borderRadius: '14px', 
+                    backgroundColor: item.type === 'POLICY' ? '#eff6ff' : '#fff7ed',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    color: item.type === 'POLICY' ? '#3b82f6' : '#f97316',
+                    border: '1px solid currentColor',
+                    opacity: 0.8
+                  }}>
+                    {item.type === 'POLICY' ? <FileText size={24} /> : <ShieldAlert size={24} />}
+                  </div>
+                  <div>
+                    <div style={{ fontWeight: 800, color: '#1e293b', fontSize: '1rem' }}>
+                      {item.type === 'POLICY' ? `Policy Issued: ${item.policy_number}` : `Claim Filed: #${item.id.slice(0,8).toUpperCase()}`}
+                    </div>
+                    <div style={{ fontSize: '0.8125rem', color: '#94a3b8', fontWeight: 600, marginTop: '0.1rem' }}>
+                      {new Date(item.created_at).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}
+                    </div>
+                  </div>
                 </div>
-                <div style={{ 
-                  padding: '0.25rem 0.75rem', 
-                  borderRadius: '9999px', 
-                  fontSize: '0.75rem', 
-                  fontWeight: 'bold',
-                  backgroundColor: item.status === 'ACTIVE' || item.status === 'APPROVED' ? '#dcfce7' : '#fef9c3',
-                  color: item.status === 'ACTIVE' || item.status === 'APPROVED' ? '#16a34a' : '#ca8a04'
-                }}>
-                  {item.status}
+                <div style={{ display: 'flex', alignItems: 'center', gap: '1.5rem' }}>
+                  <span className={`status-badge ${item.status.toLowerCase()}`} style={{ fontWeight: 700 }}>
+                    {item.status}
+                  </span>
+                  <Link to={item.type === 'POLICY' ? '/customer/policies' : '/customer/claims'} className="text-primary" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: '32px', height: '32px', borderRadius: '50%', backgroundColor: '#f1f5f9' }}>
+                    <ArrowRight size={18} />
+                  </Link>
                 </div>
               </div>
             ))}
           </div>
         ) : (
-          <p style={{ color: '#64748b' }}>No recent activity to show.</p>
+          <div style={{ textAlign: 'center', padding: '4rem', color: '#94a3b8' }}>
+            <div style={{ marginBottom: '1.5rem', opacity: 0.2 }}>
+              <Clock size={48} style={{ margin: '0 auto' }} />
+            </div>
+            <p style={{ fontWeight: 600, fontSize: '1.125rem' }}>No recent activity to show.</p>
+            <p style={{ fontSize: '0.875rem' }}>Start by exploring our insurance products.</p>
+            <Link to="/customer/policies" className="btn btn-primary" style={{ marginTop: '1.5rem' }}>
+              Browse Policies
+            </Link>
+          </div>
         )}
       </div>
     </div>
   )
-
 }
 
 export default Dashboard

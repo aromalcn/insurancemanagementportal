@@ -3,6 +3,8 @@ import { useParams, useNavigate, Link } from 'react-router-dom'
 import { ChevronLeft, CheckCircle, XCircle, AlertCircle, Calendar, User, FileText, Shield } from 'lucide-react'
 import { supabase } from '../../lib/supabaseClient'
 import { useToast } from '../../context/ToastContext'
+import LoadingScreen from '../../components/common/LoadingScreen'
+import LocationView from '../../components/common/LocationView'
 
 const AdminClaimDetails = () => {
   const { id } = useParams()
@@ -96,7 +98,7 @@ const AdminClaimDetails = () => {
     }
   }
 
-  if (loading) return <div>Loading claim details...</div>
+  if (loading) return <LoadingScreen message="Analyzing claim specifics..." />
   if (!claim) return <div>Claim not found</div>
 
   return (
@@ -154,6 +156,12 @@ const AdminClaimDetails = () => {
               <label style={{ display: 'block', fontSize: '0.875rem', color: '#64748b', marginBottom: '0.25rem' }}>Reported Incident Date</label>
               <div style={{ fontWeight: 500 }}>{new Date(claim.incident_date).toLocaleDateString()}</div>
             </div>
+            {claim.latitude && claim.longitude && (
+              <div style={{ marginTop: '1.5rem' }}>
+                <label style={{ display: 'block', fontSize: '0.875rem', color: '#64748b', marginBottom: '0.75rem' }}>Incident Geo-Location</label>
+                <LocationView lat={claim.latitude} lng={claim.longitude} height="200px" />
+              </div>
+            )}
           </section>
 
           {/* Evidence */}
