@@ -1,6 +1,5 @@
-
 import { createContext, useContext, useState, useEffect } from 'react'
-import { supabase } from '../lib/supabaseClient'
+import { fetchAPI } from '../lib/apiClient'
 
 const AuthContext = createContext()
 
@@ -13,126 +12,93 @@ export const AuthProvider = ({ children }) => {
 
   useEffect(() => {
     let mounted = true
+    const token = localStorage.getItem('supabase_token');
 
-    const handleUserChange = async (session) => {
-      if (!mounted) return
-      
-      const currentUser = session?.user ?? null
-      setUser(currentUser)
-      
-      if (currentUser) {
-        await fetchUserRole(currentUser.id)
-      } else {
-        setRole(null)
+    const initializeAuth = async () => {
+      if (!token) {
+        if (mounted) setLoading(false);
+        return;
       }
-      
-      if (mounted) {
-        setLoading(false)
+      try {
+        const data = await fetchAPI('/auth/me');
+        if (mounted) {
+          setUser(data.user);
+          setRole(data.user.role || 'CUSTOMER');
+        }
+      } catch (err) {
+        console.error('AuthContext: failed to fetch user', err);
+        localStorage.removeItem('supabase_token');
+        if (mounted) {
+          setUser(null);
+          setRole(null);
+        }
+      } finally {
+        if (mounted) setLoading(false);
       }
-    }
+    };
 
-    // Safety timeout: Ensure loading is cleared even if Supabase hangs
-    const timeoutId = setTimeout(() => {
-      if (mounted && loading) {
-        console.warn('AuthContext: Auth initialization timed out after 15s')
-        setLoading(false)
-      }
-    }, 15000)
-
-    // Initial session check
-    supabase.auth.getSession().then(({ data: { session }, error }) => {
-// ... (omitted same lines for brevity in instruction, will apply correctly)
-      if (error) {
-        console.error('AuthContext: getSession error', error)
-        if (mounted) setLoading(false)
-      } else {
-        handleUserChange(session)
-      }
-    }).catch(err => {
-      console.error('AuthContext: getSession unexpected error', err)
-      if (mounted) setLoading(false)
-    })
-
-    // Subscriptions for auth changes
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
-      handleUserChange(session)
-    })
+    initializeAuth();
 
     return () => {
       mounted = false
-      subscription.unsubscribe()
-      clearTimeout(timeoutId)
     }
   }, [])
 
-  const fetchUserRole = async (userId, retries = 2) => {
-    try {
-      const { data, error } = await supabase
-        .from('profiles')
-        .select('role')
-        .eq('id', userId)
-        .single()
-      
-      if (error) {
-        const isAbortError = error.message?.includes('AbortError') || error.name === 'AbortError'
-        if (isAbortError && retries > 0) {
-          await new Promise(resolve => setTimeout(resolve, 1000))
-          return fetchUserRole(userId, retries - 1)
-        }
-
-        if (isAbortError) return
-
-        if (error.code !== 'PGRST116') {
-          console.error('AuthContext: fetchUserRole database error', error)
-        }
-        setRole('CUSTOMER')
-      } else if (data) {
-        setRole(data.role)
-      }
-    } catch (error) {
-      const isAbortError = error.message?.includes('AbortError') || error.name === 'AbortError'
-      if (isAbortError && retries > 0) {
-        await new Promise(resolve => setTimeout(resolve, 1000))
-        return fetchUserRole(userId, retries - 1)
-      }
-      if (!isAbortError) {
-        console.error('AuthContext: fetchUserRole unexpected catch error', error)
-        setRole('CUSTOMER')
-      }
-    }
+  const fetchUserRole = async (userId) => {
+     // User role is now returned by /auth/me or can be fetched from users if needed.
+     // Let's rely on /auth/me for the initial load. If manual fetch is needed:
+     try {
+       const data = await fetchAPI('/auth/me');
+       setRole(data.user.role || 'CUSTOMER');
+     } catch (err) {
+       console.error('AuthContext: fetchUserRole error', err)
+       setRole('CUSTOMER')
+     }
   }
 
   const register = async (email, password, fullName, role = 'CUSTOMER') => {
-    const { data, error } = await supabase.auth.signUp({
-      email,
-      password,
-      options: {
-        data: { 
-          full_name: fullName,
-          role: role
-        }
-      }
-    })
-    
-    return { data, error }
+    const data = await fetchAPI('/auth/register', {
+      method: 'POST',
+      body: JSON.stringify({ email, password, fullName, role })
+    });
+    // Usually user needs to login after register or it returns session.
+    if (data.session) {
+      localStorage.setItem('supabase_token', data.session.access_token);
+      setUser(data.user);
+      setRole(role);
+    }
+    return { data, error: null }
   }
 
-  const login = (email, password) => {
-    return supabase.auth.signInWithPassword({ email, password })
+  const login = async (email, password) => {
+    const data = await fetchAPI('/auth/login', {
+      method: 'POST',
+      body: JSON.stringify({ email, password })
+    });
+    if (data.session) {
+      localStorage.setItem('supabase_token', data.session.access_token);
+      setUser(data.user);
+      // Let's fetch role right after login
+      try {
+          const profileData = await fetchAPI('/auth/me');
+          setRole(profileData.user.role || 'CUSTOMER');
+      } catch (e) {
+          setRole('CUSTOMER');
+      }
+    }
+    return { data, error: null }
   }
 
   const logout = async () => {
     try {
       setLoading(true)
-      const { error } = await supabase.auth.signOut()
-      if (error) throw error
-      
-      // Explicitly clear state as a fallback to the listener
+      await fetchAPI('/auth/logout', { method: 'POST' }).catch(() => {});
+      localStorage.removeItem('supabase_token');
       setUser(null)
       setRole(null)
     } catch (error) {
       console.error('AuthContext: Logout error', error)
-      // Still clear state to allow user to try logging in again if session is stuck
+      localStorage.removeItem('supabase_token');
       setUser(null)
       setRole(null)
     } finally {

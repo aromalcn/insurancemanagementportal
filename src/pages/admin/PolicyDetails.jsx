@@ -2,7 +2,7 @@
 import { useEffect, useState } from 'react'
 import { useParams, useNavigate, Link } from 'react-router-dom'
 import { ChevronLeft, CheckCircle, XCircle, Shield, Calendar, Car, User, FileText } from 'lucide-react'
-import { supabase } from '../../lib/supabaseClient'
+import { fetchAPI } from '../../lib/apiClient'
 import { useToast } from '../../context/ToastContext'
 import LoadingScreen from '../../components/common/LoadingScreen'
 
@@ -19,21 +19,7 @@ const PolicyDetails = () => {
 
   const fetchPolicy = async () => {
     try {
-      const { data, error } = await supabase
-        .from('policies')
-        .select(`
-          *,
-          profiles ( full_name, email ),
-          policy_documents (
-            id,
-            document_url,
-            document_type
-          )
-        `)
-        .eq('id', id)
-        .single()
-
-      if (error) throw error
+      const data = await fetchAPI(`/policies/${id}`)
       setPolicy(data)
     } catch (error) {
       console.error('Error fetching policy:', error)
@@ -44,20 +30,17 @@ const PolicyDetails = () => {
   }
 
   const getPublicUrl = (path) => {
-    const { data } = supabase.storage.from('policy-documents').getPublicUrl(path)
-    return data.publicUrl
+    return `${import.meta.env.VITE_SUPABASE_URL}/storage/v1/object/public/policy-documents/${path}`
   }
 
   const handleUpdateStatus = async (newStatus) => {
     if (!window.confirm(`Are you sure you want to set this policy to ${newStatus}?`)) return
     
     try {
-      const { error } = await supabase
-        .from('policies')
-        .update({ status: newStatus })
-        .eq('id', id)
-
-      if (error) throw error
+      await fetchAPI(`/policies/${id}`, {
+        method: 'PUT',
+        body: JSON.stringify({ status: newStatus })
+      })
       
       showToast(`Policy status updated to ${newStatus}`, 'success')
       fetchPolicy()

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import { ArrowLeft, ChevronLeft, CheckCircle, XCircle, AlertCircle, Calendar, User, FileText } from 'lucide-react'
-import { supabase } from '../../lib/supabaseClient'
+import { fetchAPI } from '../../lib/apiClient'
 import { useToast } from '../../context/ToastContext'
 import { useAuth } from '../../context/AuthContext'
 import LoadingScreen from '../../components/common/LoadingScreen'
@@ -27,30 +27,8 @@ const ClaimDetails = () => {
 
   const fetchClaimDetails = async () => {
     try {
-      const { data, error } = await supabase
-        .from('claims')
-        .select(`
-          *,
-          policies (
-            policy_number,
-            vehicle_registration_number,
-            vehicle_make,
-            vehicle_model,
-            coverage_amount,
-            start_date,
-            end_date
-          ),
-          profiles ( full_name, email, role ),
-          claim_documents (
-            id,
-            document_url,
-            document_type
-          )
-        `)
-        .eq('id', id)
-        .single()
+      const data = await fetchAPI(`/claims/${id}`)
 
-      if (error) throw error
       setClaim(data)
       setReviewData({
         estimated_cost: data.estimated_cost || '',
@@ -66,8 +44,7 @@ const ClaimDetails = () => {
   }
 
   const getPublicUrl = (path) => {
-    const { data } = supabase.storage.from('claim-documents').getPublicUrl(path)
-    return data.publicUrl
+    return `${import.meta.env.VITE_SUPABASE_URL}/storage/v1/object/public/claim-documents/${path}`
   }
 
   const handleUpdateStatus = async (status) => {
@@ -89,12 +66,10 @@ const ClaimDetails = () => {
       if (reviewData.estimated_cost) updates.estimated_cost = reviewData.estimated_cost
       if (reviewData.approved_amount) updates.approved_amount = reviewData.approved_amount
 
-      const { error } = await supabase
-        .from('claims')
-        .update(updates)
-        .eq('id', id)
-
-      if (error) throw error
+      await fetchAPI(`/claims/${id}`, {
+        method: 'PUT',
+        body: JSON.stringify(updates)
+      })
       
       showToast(`Claim ${status} successfully`, 'success')
       navigate('/surveyor')

@@ -2,7 +2,7 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Eye, Shield, Search } from 'lucide-react'
-import { supabase } from '../../lib/supabaseClient'
+import { fetchAPI } from '../../lib/apiClient'
 import LoadingScreen from '../../components/common/LoadingScreen'
 
 const AdminPolicies = () => {
@@ -17,15 +17,7 @@ const AdminPolicies = () => {
   const fetchPolicies = async () => {
     try {
       setLoading(true)
-      const { data, error } = await supabase
-        .from('policies')
-        .select(`
-          *,
-          profiles ( full_name, email )
-        `)
-        .order('created_at', { ascending: false })
-
-      if (error) throw error
+      const data = await fetchAPI('/policies')
       setPolicies(data || [])
     } catch (error) {
       console.error('Error fetching policies:', error)

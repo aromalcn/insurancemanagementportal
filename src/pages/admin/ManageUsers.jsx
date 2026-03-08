@@ -1,6 +1,6 @@
 
 import { useState, useEffect } from 'react'
-import { supabase } from '../../lib/supabaseClient'
+import { fetchAPI } from '../../lib/apiClient'
 import { useToast } from '../../context/ToastContext'
 import { useAuth } from '../../context/AuthContext'
 import { Search, UserCheck, UserX, Shield, Users, Plus, UserPlus, User, Trash2 } from 'lucide-react'
@@ -23,12 +23,7 @@ const ManageUsers = () => {
   const fetchUsers = async () => {
     try {
       setLoading(true)
-      const { data, error } = await supabase
-        .from('profiles')
-        .select('*')
-        .order('updated_at', { ascending: false })
-      
-      if (error) throw error
+      const data = await fetchAPI('/users')
       setUsers(data || [])
     } catch (error) {
       console.error('Error fetching users:', error)
@@ -40,12 +35,10 @@ const ManageUsers = () => {
 
   const handleRoleUpdate = async (userId, newRole) => {
     try {
-      const { error } = await supabase
-        .from('profiles')
-        .update({ role: newRole })
-        .eq('id', userId)
-
-      if (error) throw error
+      await fetchAPI(`/users/${userId}/role`, {
+        method: 'PUT',
+        body: JSON.stringify({ role: newRole })
+      })
       
       showToast(`User role updated to ${newRole}`, 'success')
       fetchUsers()
@@ -64,12 +57,7 @@ const ManageUsers = () => {
     if (!window.confirm("Are you sure you want to delete this user? This will remove their profile information.")) return
 
     try {
-      const { error } = await supabase
-        .from('profiles')
-        .delete()
-        .eq('id', userId)
-
-      if (error) throw error
+      await fetchAPI(`/users/${userId}`, { method: 'DELETE' })
       
       showToast('User profile deleted successfully', 'success')
       setUsers(users.filter(u => u.id !== userId))
@@ -94,12 +82,10 @@ const ManageUsers = () => {
 
   const saveUserEdit = async () => {
     try {
-      const { error } = await supabase
-        .from('profiles')
-        .update(editFormData)
-        .eq('id', editingUserId)
-
-      if (error) throw error
+      await fetchAPI(`/users/${editingUserId}`, {
+        method: 'PUT',
+        body: JSON.stringify(editFormData)
+      })
       
       showToast('User updated successfully', 'success')
       setEditingUserId(null)

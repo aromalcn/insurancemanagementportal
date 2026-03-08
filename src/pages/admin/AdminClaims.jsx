@@ -1,7 +1,7 @@
 
 import { useState, useEffect } from 'react'
 import { Link } from 'react-router-dom'
-import { supabase } from '../../lib/supabaseClient'
+import { fetchAPI } from '../../lib/apiClient'
 import { FileText, AlertTriangle, CheckCircle, XCircle, Clock, Eye } from 'lucide-react'
 import LoadingScreen from '../../components/common/LoadingScreen'
 
@@ -17,19 +17,7 @@ const AdminClaims = () => {
   const fetchClaims = async () => {
     try {
       setLoading(true)
-      const { data, error } = await supabase
-        .from('claims')
-        .select(`
-          *,
-          policies (
-            policy_number,
-            vehicle_registration_number,
-            profiles:user_id (full_name, email)
-          )
-        `)
-        .order('created_at', { ascending: false })
-
-      if (error) throw error
+      const data = await fetchAPI('/claims')
       setClaims(data || [])
     } catch (error) {
       console.error('Error fetching claims:', error)
@@ -107,7 +95,7 @@ const AdminClaims = () => {
                   </div>
                   <div>
                     <h3 style={{ margin: 0, fontSize: '1.25rem', fontWeight: 800, color: '#1e293b' }}>
-                      {claim.policies?.profiles?.full_name || 'Individual Holder'}
+                      {claim.profiles?.full_name || 'Individual Holder'}
                     </h3>
                     <p style={{ margin: '0.25rem 0 0', color: '#64748b', fontSize: '0.875rem', fontWeight: 600 }}>
                       Policy: <span style={{ color: 'var(--primary-color)' }}>{claim.policies?.policy_number}</span> • Plate: <span style={{ color: 'var(--dark-color)' }}>{claim.policies?.vehicle_registration_number}</span>

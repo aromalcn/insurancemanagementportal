@@ -2,7 +2,7 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Eye, ShieldAlert, AlertCircle } from 'lucide-react'
-import { supabase } from '../../lib/supabaseClient'
+import { fetchAPI } from '../../lib/apiClient'
 import { useAuth } from '../../context/AuthContext'
 import LoadingScreen from '../../components/common/LoadingScreen'
 
@@ -21,21 +21,8 @@ const SurveyorClaims = () => {
       setLoading(true)
       if (!user) return
       
-      const { data, error } = await supabase
-        .from('claims')
-        .select(`
-          *,
-          policies (
-            policy_number,
-            vehicle_registration_number,
-            vehicle_make,
-            vehicle_model
-          ),
-          profiles ( full_name )
-        `)
-        .order('created_at', { ascending: false })
+      const data = await fetchAPI('/claims')
 
-      if (error) throw error
       setClaims(data || [])
     } catch (error) {
       console.error('Error fetching claims:', error)

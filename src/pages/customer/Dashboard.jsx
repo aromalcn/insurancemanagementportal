@@ -1,7 +1,7 @@
 
 import { useEffect, useState } from 'react'
 import { FileText, ShieldAlert, CheckCircle, Clock, ArrowRight } from 'lucide-react'
-import { supabase } from '../../lib/supabaseClient'
+import { fetchAPI } from '../../lib/apiClient'
 import { useAuth } from '../../context/AuthContext'
 import { Link } from 'react-router-dom'
 import LoadingScreen from '../../components/common/LoadingScreen'
@@ -21,26 +21,28 @@ const Dashboard = () => {
       try {
         if (!user) return
 
-        // Fetch Stats
-        const today = new Date().toISOString().split('T')[0]
-        const [policyRes, pendingClaimsRes, totalClaimsRes, recentPolicies, recentClaims] = await Promise.all([
-          supabase.from('policies').select('id').eq('user_id', user.id).eq('status', 'ACTIVE').gte('end_date', today),
-          supabase.from('claims').select('*', { count: 'exact', head: true }).eq('user_id', user.id).eq('status', 'PENDING'),
-          supabase.from('claims').select('*', { count: 'exact', head: true }).eq('user_id', user.id),
-          supabase.from('policies').select('*').eq('user_id', user.id).order('created_at', { ascending: false }).limit(5),
-          supabase.from('claims').select('*').eq('user_id', user.id).order('created_at', { ascending: false }).limit(5)
+        const [policiesData, claimsData] = await Promise.all([
+          fetchAPI('/policies'),
+          fetchAPI('/claims')
         ])
 
+        const today = new Date().toISOString().split('T')[0]
+        const activePolicies = policiesData.filter(p => p.status === 'ACTIVE' && p.end_date >= today);
+        const pendingClaims = claimsData.filter(c => c.status === 'PENDING');
+
         setStats({
-          activePolicies: policyRes.data?.length || 0,
-          pendingClaims: pendingClaimsRes.count || 0,
-          totalClaims: totalClaimsRes.count || 0
+          activePolicies: activePolicies.length,
+          pendingClaims: pendingClaims.length,
+          totalClaims: claimsData.length
         })
+
+        const recentPolicies = [...policiesData].sort((a,b) => new Date(b.created_at) - new Date(a.created_at)).slice(0, 5);
+        const recentClaims = [...claimsData].sort((a,b) => new Date(b.created_at) - new Date(a.created_at)).slice(0, 5);
 
         // Combine and sort recent activity
         const combined = [
-          ...(recentPolicies.data || []).map(p => ({ ...p, type: 'POLICY' })),
-          ...(recentClaims.data || []).map(c => ({ ...c, type: 'CLAIM' }))
+          ...recentPolicies.map(p => ({ ...p, type: 'POLICY' })),
+          ...recentClaims.map(c => ({ ...c, type: 'CLAIM' }))
         ].sort((a, b) => new Date(b.created_at) - new Date(a.created_at)).slice(0, 5)
 
         setRecentActivity(combined)

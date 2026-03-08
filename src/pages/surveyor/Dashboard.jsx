@@ -2,7 +2,7 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ClipboardList, CheckCircle, XCircle, AlertCircle, Eye, FileText, Activity, ArrowRight, TrendingUp } from 'lucide-react'
-import { supabase } from '../../lib/supabaseClient'
+import { fetchAPI } from '../../lib/apiClient'
 import { useAuth } from '../../context/AuthContext'
 import LoadingScreen from '../../components/common/LoadingScreen'
 
@@ -21,36 +21,13 @@ const Dashboard = () => {
       setLoading(true)
       if (!user) return
       
-      const [claimsRes, policiesRes] = await Promise.all([
-        supabase
-          .from('claims')
-          .select(`
-            *,
-            policies (
-              policy_number,
-              vehicle_registration_number,
-              vehicle_make,
-              vehicle_model
-            ),
-            profiles ( full_name )
-          `)
-          .order('created_at', { ascending: false })
-          .limit(5),
-        supabase
-          .from('policies')
-          .select(`
-            *,
-            profiles ( full_name )
-          `)
-          .order('created_at', { ascending: false })
-          .limit(5)
+      const [claimsData, policiesData] = await Promise.all([
+        fetchAPI('/claims'),
+        fetchAPI('/policies')
       ])
 
-      if (claimsRes.error) throw claimsRes.error
-      if (policiesRes.error) throw policiesRes.error
-
-      setClaims(claimsRes.data || [])
-      setPolicies(policiesRes.data || [])
+      setClaims((claimsData || []).slice(0, 5))
+      setPolicies((policiesData || []).slice(0, 5))
     } catch (error) {
       console.error('Error fetching data:', error)
     } finally {

@@ -1,6 +1,6 @@
 
 import { useState, useEffect } from 'react'
-import { supabase } from '../../lib/supabaseClient'
+import { fetchAPI } from '../../lib/apiClient'
 import { Users, FileText, AlertTriangle, CheckCircle, Shield, ArrowRight, TrendingUp } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../../context/AuthContext'
@@ -26,30 +26,28 @@ const AdminDashboard = () => {
     try {
       setLoading(true)
       
-      const [
-        customerRes,
-        surveyorRes,
-        policyRes,
-        claimRes,
-        recentPoliciesRes,
-        recentClaimsRes
-      ] = await Promise.all([
-        supabase.from('profiles').select('*', { count: 'exact', head: true }).eq('role', 'CUSTOMER'),
-        supabase.from('profiles').select('*', { count: 'exact', head: true }).eq('role', 'SURVEYOR'),
-        supabase.from('policies').select('*', { count: 'exact', head: true }).eq('status', 'ACTIVE'),
-        supabase.from('claims').select('*', { count: 'exact', head: true }).eq('status', 'PENDING'),
-        supabase.from('policies').select('*, profiles(full_name)').order('created_at', { ascending: false }).limit(5),
-        supabase.from('claims').select('*, profiles(full_name)').order('created_at', { ascending: false }).limit(5)
+      const [usersData, policiesData, claimsData] = await Promise.all([
+        fetchAPI('/users'),
+        fetchAPI('/policies'),
+        fetchAPI('/claims')
       ])
+      
+      const totalCustomers = usersData.filter(u => u.role === 'CUSTOMER').length;
+      const totalSurveyors = usersData.filter(u => u.role === 'SURVEYOR').length;
+      const activePolicies = policiesData.filter(p => p.status === 'ACTIVE').length;
+      const pendingClaims = claimsData.filter(c => c.status === 'PENDING').length;
+      
+      const recentPolicies = [...policiesData].sort((a,b) => new Date(b.created_at) - new Date(a.created_at)).slice(0, 5);
+      const recentClaims = [...claimsData].sort((a,b) => new Date(b.created_at) - new Date(a.created_at)).slice(0, 5);
 
       setStats({
-        totalCustomers: customerRes.count || 0,
-        totalSurveyors: surveyorRes.count || 0,
-        activePolicies: policyRes.count || 0,
-        pendingClaims: claimRes.count || 0
+        totalCustomers,
+        totalSurveyors,
+        activePolicies,
+        pendingClaims
       })
-      setRecentPolicies(recentPoliciesRes.data || [])
-      setRecentClaims(recentClaimsRes.data || [])
+      setRecentPolicies(recentPolicies)
+      setRecentClaims(recentClaims)
     } catch (error) {
       console.error('Error fetching admin data:', error)
     } finally {

@@ -2,7 +2,7 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Eye, FileText, Calendar } from 'lucide-react'
-import { supabase } from '../../lib/supabaseClient'
+import { fetchAPI } from '../../lib/apiClient'
 import { useAuth } from '../../context/AuthContext'
 import LoadingScreen from '../../components/common/LoadingScreen'
 
@@ -21,15 +21,8 @@ const SurveyorPolicies = () => {
       setLoading(true)
       if (!user) return
       
-      const { data, error } = await supabase
-        .from('policies')
-        .select(`
-          *,
-          profiles ( full_name )
-        `)
-        .order('created_at', { ascending: false })
+      const data = await fetchAPI('/policies')
 
-      if (error) throw error
       setPolicies(data || [])
     } catch (error) {
       console.error('Error fetching policies:', error)

@@ -1,7 +1,7 @@
 
 import { useState, useEffect } from 'react'
 import { Plus, Calendar, Car, Shield, RefreshCw, Trash2, Upload, X, FileText } from 'lucide-react'
-import { supabase } from '../../lib/supabaseClient'
+import { fetchAPI } from '../../lib/apiClient'
 import { useAuth } from '../../context/AuthContext'
 import { useToast } from '../../context/ToastContext'
 import CustomSelect from '../../components/CustomSelect'
@@ -38,13 +38,7 @@ const Policies = () => {
   const fetchPolicies = async () => {
     try {
       if (!user) return
-      const { data, error } = await supabase
-        .from('policies')
-        .select('*')
-        .eq('user_id', user.id)
-        .order('created_at', { ascending: false })
-
-      if (error) throw error
+      const data = await fetchAPI('/policies')
       setPolicies(data || [])
     } catch (error) {
       console.error('Error fetching policies:', error)
@@ -79,13 +73,7 @@ const Policies = () => {
   const handleDelete = async (id) => {
     if (window.confirm('Are you sure you want to delete this policy? This action cannot be undone.')) {
       try {
-        const { error } = await supabase
-          .from('policies')
-          .delete()
-          .eq('id', id)
-          .eq('user_id', user.id)
-
-        if (error) throw error
+        await fetchAPI(`/policies/${id}`, { method: 'DELETE' })
         showToast('Policy deleted successfully.', 'success')
         fetchPolicies()
       } catch (error) {
@@ -136,8 +124,7 @@ const Policies = () => {
   }
 
   const getPublicUrl = (path) => {
-    const { data } = supabase.storage.from('policy-documents').getPublicUrl(path)
-    return data.publicUrl
+    return `${import.meta.env.VITE_SUPABASE_URL}/storage/v1/object/public/policy-documents/${path}`
   }
 
   const getDisplayStatus = (policy) => {
@@ -157,78 +144,51 @@ const Policies = () => {
 
       if (editingPolicyId) {
         // Update existing policy
-        const { error: updateError } = await supabase
-          .from('policies')
-          .update(formData)
-          .eq('id', editingPolicyId)
-          .eq('user_id', user.id) // Security check
-
-        if (updateError) {
-          if (updateError.code === '23505') { // Unique violation
-             throw new Error('A policy with this number already exists.')
-          }
-          throw updateError
-        }
+        await fetchAPI(`/policies/${editingPolicyId}`, {
+          method: 'PUT',
+          body: JSON.stringify(formData)
+        })
         showToast('Policy updated successfully!', 'success')
       } else {
         // Create new policy (or renewal)
         setUploading(true)
         // 1. Insert the new policy
-        const { data: newPolicy, error: insertError } = await supabase
-          .from('policies')
-          .insert([{ ...formData, user_id: user.id }])
-          .select()
-          .single()
-        
-        if (insertError) {
-           if (insertError.code === '23505') { // Unique violation
-             throw new Error('A policy with this number already exists. Please change the Policy Number.')
-          }
-          throw insertError
-        }
+        const newPolicy = await fetchAPI('/policies', {
+          method: 'POST',
+          body: JSON.stringify(formData)
+        })
 
         const policyId = newPolicy.id
 
         // 2. Upload Documents (if selected)
         if (files.length > 0) {
-          for (const file of files) {
-            const fileExt = file.name.split('.').pop()
-            const fileName = `${Math.random()}.${fileExt}`
-            const filePath = `${user.id}/${policyId}/${fileName}`
-
-            const { error: uploadError } = await supabase.storage
-              .from('policy-documents')
-              .upload(filePath, file)
-
-            if (uploadError) {
-                 console.error('Upload error:', uploadError)
-                 showToast(`Failed to upload ${file.name}`, 'warning')
-            } else {
-                 // 3. Link Document to Policy
-                 const { error: docError } = await supabase
-                   .from('policy_documents')
-                   .insert([{
-                     policy_id: policyId,
-                     document_url: filePath,
-                     document_type: 'RC' // Defaulting to RC for now
-                   }])
-                 
-                 if (docError) console.error('Doc link error:', docError)
-            }
+          const uploadData = new FormData();
+          files.forEach(file => {
+             uploadData.append('files', file);
+          });
+          
+          try {
+            await fetchAPI(`/policies/${policyId}/documents`, {
+              method: 'POST',
+              body: uploadData
+            });
+          } catch(err) {
+            console.error('Upload Error:', err);
+            showToast('Failed to upload some documents', 'warning');
           }
         }
 
         // 3. If this was a renewal, mark the old policy as EXPIRED
         if (originalPolicyId) {
-          const { error: updateError } = await supabase
-            .from('policies')
-            .update({ status: 'EXPIRED' })
-            .eq('id', originalPolicyId)
-          
-          if (updateError) {
-            console.error("Failed to expire old policy:", updateError)
-            showToast('New policy created, but failed to expire old one.', 'warning')
-          }
+           try {
+              await fetchAPI(`/policies/${originalPolicyId}`, {
+                 method: 'PUT',
+                 body: JSON.stringify({ status: 'EXPIRED' })
+              });
+           } catch(err) {
+              console.error("Failed to expire old policy:", err)
+              showToast('New policy created, but failed to expire old one.', 'warning')
+           }
         }
         showToast('Policy application submitted for verification!', 'success')
       }

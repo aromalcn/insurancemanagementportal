@@ -1,7 +1,7 @@
 
 import { useState, useEffect } from 'react'
 import { Plus, ShieldAlert, AlertCircle, Upload, FileText, X, Edit2, Trash2 } from 'lucide-react'
-import { supabase } from '../../lib/supabaseClient'
+import { fetchAPI } from '../../lib/apiClient'
 import { useAuth } from '../../context/AuthContext'
 import { useToast } from '../../context/ToastContext'
 import CustomSelect from '../../components/CustomSelect'
@@ -37,36 +37,13 @@ const Claims = () => {
       if (!user) return
       setLoading(true)
 
-      // Fetch claims with documents
-      const { data: claimsData, error: claimsError } = await supabase
-        .from('claims')
-        .select(`
-          *,
-          policies (
-            policy_number,
-            vehicle_make,
-            vehicle_model
-          ),
-          claim_documents (
-            id,
-            document_url,
-            document_type
-          )
-        `)
-        .eq('user_id', user.id)
-        .order('created_at', { ascending: false })
+      // Fetch claims and policies concurrently
+      const [claimsData, policiesData] = await Promise.all([
+        fetchAPI('/claims'),
+        fetchAPI('/policies')
+      ])
 
-      if (claimsError) throw claimsError
       setClaims(claimsData || [])
-
-      // Fetch all policies for the user to support history, but preferably active ones for new claims
-      const { data: policiesData, error: policiesError } = await supabase
-        .from('policies')
-        .select('id, policy_number, vehicle_make, vehicle_model, end_date, status')
-        .eq('user_id', user.id)
-      
-      if (policiesError) throw policiesError
-      
       setPolicies(policiesData || [])
 
     } catch (error) {
@@ -112,12 +89,7 @@ const Claims = () => {
 
     try {
       setLoading(true)
-      const { error } = await supabase
-        .from('claims')
-        .delete()
-        .eq('id', claimId)
-      
-      if (error) throw error
+      await fetchAPI(`/claims/${claimId}`, { method: 'DELETE' })
       
       showToast('Claim deleted successfully', 'success')
       fetchData()
@@ -139,9 +111,9 @@ const Claims = () => {
       
       if (editingClaimId) {
         // 1. Update existing claim
-        const { error: updateError } = await supabase
-          .from('claims')
-          .update({
+        await fetchAPI(`/claims/${editingClaimId}`, {
+          method: 'PUT',
+          body: JSON.stringify({
             policy_id: formData.policy_id,
             incident_date: formData.incident_date,
             incident_description: formData.incident_description,
@@ -149,57 +121,40 @@ const Claims = () => {
             longitude: formData.longitude,
             updated_at: new Date().toISOString()
           })
-          .eq('id', editingClaimId)
-        
-        if (updateError) throw updateError
+        })
         showToast('Claim updated successfully!', 'success')
       } else {
         // 1. Create new Claim
-        const { data: claimData, error: claimError } = await supabase
-          .from('claims')
-          .insert([{ 
-            user_id: user.id,
+        const claimData = await fetchAPI('/claims', {
+          method: 'POST',
+          body: JSON.stringify({
             policy_id: formData.policy_id,
             incident_date: formData.incident_date,
             incident_description: formData.incident_description,
             latitude: formData.latitude,
             longitude: formData.longitude,
             status: 'PENDING'
-          }])
-          .select()
-          .single()
-        
-        if (claimError) throw claimError
+          })
+        })
         claimId = claimData.id
         showToast('Claim filed successfully!', 'success')
       }
 
       // 2. Upload Documents (if selected)
       if (files.length > 0) {
-        for (const file of files) {
-          const fileExt = file.name.split('.').pop()
-          const fileName = `${Math.random()}.${fileExt}`
-          const filePath = `${user.id}/${claimId}/${fileName}`
-
-          const { error: uploadError } = await supabase.storage
-            .from('claim-documents')
-            .upload(filePath, file)
-
-          if (uploadError) {
-               console.error('Upload error:', uploadError)
-               showToast(`Failed to upload ${file.name}`, 'warning')
-          } else {
-               // 3. Link Document to Claim
-               const { error: docError } = await supabase
-                 .from('claim_documents')
-                 .insert([{
-                   claim_id: claimId,
-                   document_url: filePath,
-                   document_type: 'PHOTO' 
-                 }])
-               
-               if (docError) console.error('Doc link error:', docError)
-          }
+        const uploadData = new FormData();
+        files.forEach(file => {
+          uploadData.append('files', file);
+        });
+        
+        try {
+          await fetchAPI(`/claims/${claimId}/documents`, {
+            method: 'POST',
+            body: uploadData
+          });
+        } catch(err) {
+          console.error('Upload Error:', err);
+          showToast('Failed to upload some documents', 'warning');
         }
       }
       
@@ -226,8 +181,7 @@ const Claims = () => {
   }
 
   const getPublicUrl = (path) => {
-      const { data } = supabase.storage.from('claim-documents').getPublicUrl(path)
-      return data.publicUrl
+    return `${import.meta.env.VITE_SUPABASE_URL}/storage/v1/object/public/claim-documents/${path}`
   }
 
   if (loading) return <LoadingScreen message="Accessing your claims history..." />

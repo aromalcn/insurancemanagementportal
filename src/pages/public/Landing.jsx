@@ -52,7 +52,6 @@ const Landing = () => {
           </div>
           
           <h1 style={{ 
-            fontSize: 'repeat(auto-fit, minmax(2rem, 4rem))', 
             fontSize: '4.5rem', 
             fontWeight: 900, 
             letterSpacing: '-0.04em', 
